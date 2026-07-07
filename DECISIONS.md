@@ -23,6 +23,77 @@ Sonnet-executed, per user message 2026-07-07).
   cost rules (section 8). This is a running-cost decision, distinct from
   which model built the app.
 
+## Milestone 1 (Foundation — auth, schema, workbook creation)
+
+- **Status: built, blocked on a Google Cloud API-enablement step, not
+  code.** `src/lib/auth/{google,session,workspace}.ts`, the three routes
+  under `src/app/api/auth/`, and `scripts/milestone1-isolation.ts` are
+  written and type-check. Confirmed working against real infra: OAuth
+  refresh-token exchange for both test accounts, identity fetch (correct
+  email/sub back for both), and the real Neon Postgres connection/schema
+  (see below). **Blocked** at the workbook-creation step: the "mtdtool"
+  GCP project returns 403 `accessNotConfigured` — the Google Sheets API
+  (and very likely the Drive API, not yet hit) aren't enabled on that
+  project yet. This is a Google Cloud Console step, not something fixable
+  in code. **Will needs to enable, then the script can be re-run:**
+  https://console.developers.google.com/apis/api/sheets.googleapis.com/overview?project=117370245095
+  and https://console.developers.google.com/apis/api/drive.googleapis.com/overview?project=117370245095
+  (or APIs & Services → Library → search "Google Sheets API" / "Google
+  Drive API" → Enable, for project `mtdtool`).
+- **Real schema bug caught by pushing to real Postgres, not the offline
+  pglite test.** `tax_years` had both an `id` primary key and a second,
+  conflicting composite `primaryKey()` — real Postgres rejects two
+  primary keys on one table (42P16). The offline pglite test never
+  caught this because its CREATE TABLE statements are hand-written, not
+  generated from `schema.ts`, and the hand-written version had (by luck,
+  correctly) used UNIQUE where `schema.ts` had drifted to `primaryKey()`.
+  Fixed in `schema.ts` (now `unique()`, matching the documented
+  app-generated-UUID-PK convention); left a caution comment in
+  `schema.test.ts` for future edits. Schema is now live-pushed to the
+  real Neon `POSTGRES_URL` from `.env.local` — all 12 section 5.2 tables
+  confirmed present.
+- **Auth session mechanism (brief-silent).** The brief's own `sessions`
+  table (5.2) is unrelated to auth — it powers Plan's resume cards
+  (`kind`: catch_up_import/triage_stage1). Nothing in the brief specifies
+  how a logged-in user is identified request-to-request. Chose an
+  HMAC-signed httpOnly cookie (`src/lib/auth/session.ts`) over a
+  DB-backed session table or a JWT library: there's no server-side
+  revocation need beyond "sign out" (clear the cookie), and this is a
+  same-origin Next.js App Router app, so the simplest option consistent
+  with section 14.2 ("no speculative abstractions") wins. Needed a new
+  env var not named in the brief, `SESSION_SECRET` — generated the same
+  way as `ENCRYPTION_KEY`, documented in `.env.example`.
+- **`TEST_MODE` enforcement is a runtime guard, not a compile-time
+  exclusion.** Section 13 says the test-auth path is "compiled in only
+  when a TEST_MODE flag and its secret are set and refusing to run
+  otherwise". This build has no separate compile-time entrypoint split
+  (that would need custom webpack/route-exclusion config — gold-plating
+  for a local/offline-first build per section 14.2). Implemented instead
+  as a runtime check on every request to `/api/auth/test-mode`
+  (`process.env.TEST_MODE !== "true"` → 404, not 403, so the route's
+  existence isn't revealed) plus a timing-safe secret comparison. Same
+  practical effect ("refusing to run otherwise") without the build
+  complexity.
+- **`tax_years.basis` default: `"quarterly"`.** Section 4.2 says
+  onboarding should "seed sa103_boxes and the constants" but doesn't
+  specify a default filing basis for the two seeded tax years. Section
+  1's own framing (Making Tax Digital = quarterly updates) makes
+  `"quarterly"` the more consistent default; editable in Settings per
+  the `tax_years` table's own purpose. Recorded here since it's a real,
+  if minor, product default rather than a brief quote.
+- **Scope: milestone 1's own acceptance test, not the whole of section
+  4.2.** Built auth + workspace/workbook creation + the isolation test.
+  Deliberately did NOT build: the "walk through adding at least one
+  search account before Import unlocks" onboarding UI step, or the
+  section 11 questionnaire collection UI. Neither is part of milestone
+  1's stated acceptance test (auth + isolated workbook creation); both
+  are UI-flow work that belongs with whichever later milestone actually
+  wires the real backend into the ported UI screens (which today still
+  run entirely on `src/lib/dev/seed.ts`'s in-memory fixture data — no UI
+  screen has been rewired to real auth/Postgres/Sheets yet; that
+  rewiring is separate, larger work not yet scheduled against a specific
+  milestone number).
+
 ## Stack choices (extending section 3, not contradicting it)
 
 - **ORM: Drizzle**, over raw `pg` queries or another ORM. Typed schema,

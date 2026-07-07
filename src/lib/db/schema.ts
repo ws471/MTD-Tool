@@ -8,6 +8,7 @@ import {
   jsonb,
   date,
   primaryKey,
+  unique,
 } from "drizzle-orm/pg-core";
 
 /**
@@ -53,7 +54,16 @@ export const taxYears = pgTable(
     year: text("year").notNull(), // e.g. "2026-27"
     basis: text("basis", { enum: ["annual", "quarterly"] }).notNull(),
   },
-  (t) => [primaryKey({ columns: [t.userId, t.year], name: "tax_years_user_year_pk" })],
+  // A UNIQUE constraint, not a second primary key — `id` above is already
+  // the primary key (see the module doc comment's app-generated-UUID
+  // convention). This just stops a user getting two rows for one tax
+  // year. Real Postgres rejects two primaryKey() calls on one table
+  // (42P16); caught only once this schema was pushed to a real Postgres
+  // engine (see DECISIONS.md "Environment" — the pglite offline test's
+  // hand-written DDL had already (correctly) used UNIQUE here, but
+  // schema.ts itself had drifted to primaryKey(), so the offline test
+  // never caught the mismatch).
+  (t) => [unique("tax_years_user_year_pk").on(t.userId, t.year)],
 );
 
 export const csvMappings = pgTable("csv_mappings", {

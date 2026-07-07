@@ -12,6 +12,17 @@ import * as schema from "./schema";
  * slice of milestone 1's "Postgres schema" requirement; the live
  * multi-user isolation test still needs real Vercel Postgres + Google
  * OAuth (DECISIONS.md).
+ *
+ * Caution for future edits: the CREATE TABLE statements below are
+ * hand-written, not generated from schema.ts, so they can silently drift
+ * from what schema.ts actually produces. That drift previously masked a
+ * real bug — tax_years had both an `id` primary key and a second,
+ * conflicting composite `primaryKey()`, which this test never caught
+ * because the hand-written DDL below had (correctly) used UNIQUE while
+ * schema.ts had (incorrectly) used primaryKey(). Only surfaced when
+ * pushed to a real Postgres engine (42P16). Fixed in schema.ts; see
+ * DECISIONS.md "Milestone 1". When adding a table or constraint here,
+ * double check it actually matches schema.ts's real output.
  */
 describe("Postgres schema", () => {
   const client = new PGlite();
