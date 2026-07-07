@@ -15,6 +15,7 @@ import * as schema from "./schema";
  */
 declare global {
   var __mtdPgPool: Pool | undefined;
+  var __mtdDb: ReturnType<typeof drizzle<typeof schema>> | undefined;
 }
 
 function requireEnv(name: string): string {
@@ -30,4 +31,27 @@ function getPool(): Pool {
   return globalThis.__mtdPgPool;
 }
 
-export const db = drizzle(getPool(), { schema });
+function getDb(): ReturnType<typeof drizzle<typeof schema>> {
+  if (!globalThis.__mtdDb) {
+    globalThis.__mtdDb = drizzle(getPool(), { schema });
+  }
+  return globalThis.__mtdDb;
+}
+
+/**
+ * Lazy proxy: the pool + drizzle instance are built on first *use*, not
+ * at import. So a module that imports `db` (auth/workspace, the mail
+ * orchestrator) doesn't require POSTGRES_URL merely to load — only to
+ * actually run a query. This is what lets those modules be unit-tested
+ * against an injected pglite db without the real Postgres env being set.
+ */
+export const db: ReturnType<typeof drizzle<typeof schema>> = new Proxy(
+  {} as ReturnType<typeof drizzle<typeof schema>>,
+  {
+    get(_target, prop) {
+      const real = getDb() as unknown as Record<string | symbol, unknown>;
+      const value = real[prop];
+      return typeof value === "function" ? value.bind(real) : value;
+    },
+  },
+);

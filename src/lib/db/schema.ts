@@ -116,6 +116,17 @@ export type ExtractionTemplateShape = {
   amountLocation: string;
   dateLocation: string;
   vendorLocation: string;
+  /**
+   * Cached from the sender's first successful AI parse (section 6.2 step
+   * 4). vendor + direction are what let a repeat message from this sender
+   * skip AI entirely on a later scan: vendor fills the transaction row
+   * directly, and direction lets the pipeline filter a revenue-notice
+   * sender (section 6.7) without re-consulting AI. Both must round-trip
+   * through Postgres or that cross-run cost/behaviour saving is lost —
+   * see src/lib/mail/pipeline.ts ExtractionTemplate.
+   */
+  vendor: string | null;
+  direction: "expense" | "revenue";
   notes?: string;
 };
 

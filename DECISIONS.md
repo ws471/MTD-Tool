@@ -23,6 +23,81 @@ Sonnet-executed, per user message 2026-07-07).
   cost rules (section 8). This is a running-cost decision, distinct from
   which model built the app.
 
+## Milestone 5 (Email scan — orchestrator, persistence, live run)
+
+- **Status: GREEN — acceptance test passes against real infra
+  (2026-07-07).** `scripts/milestone5-scan.ts` ran the real scan
+  orchestrator (`src/lib/mail/orchestrator.ts`) against the fixture
+  mailbox (the one sanctioned mock, section 14.3) with **real Neon
+  Postgres and real Google Sheets**, all 18 checks passing across four
+  phases: (A) a full scan wrote 11 transactions to a real Sheet, 10
+  checkpoints + 24 transparency-log rows to Postgres, learned 7
+  extraction templates; (B) a forced re-scan wrote **zero** duplicate
+  rows (source_ref dedupe) and made **zero** AI calls (known senders
+  served from the persisted templates); (C) an interrupted scan resumed
+  without redoing done months or duplicating checkpoints; (D) the **live
+  Anthropic extractor** (`claude-sonnet-5`, structured outputs) returned
+  well-formed results including the new `direction` field. This satisfies
+  section 12.5.
+- **What "the real pipeline" means here.** Section 12.5 explicitly allows
+  the mail layer to be mocked ("a mocked mail layer behind the module
+  interface, exercising the real pipeline"), and section 14.3 says mail
+  is the *only* mockable thing — "real app passwords and live-mailbox
+  testing happen after handover". So `FixtureMailAccount` stands in for
+  IMAP; everything downstream (pipeline, Postgres persistence, workbook
+  writes, and — in phase D — the AI extractor) is real. The real
+  `ImapMailAccount` is written (`src/lib/mail/imap-account.ts`) but stays
+  unexercised until a live mailbox + app password exist post-handover.
+- **The orchestrator is the new milestone-5 code.** The scan *pipeline*
+  was already built and unit-tested offline; milestone 5 added
+  `scanAccount` (`orchestrator.ts`), the load-before / persist-after
+  wrapper that ties it to its side-effect stores: it loads existing
+  checkpoints, sender fingerprints and extraction templates from
+  Postgres, runs the pipeline month-by-month, then persists checkpoints,
+  the transparency log, newly learned templates, and the kept
+  transactions (deduped on source_ref) to the workbook. Reads/writes go
+  through a caller-supplied `WorkbookStore` authed as the **service
+  account** (section 3). Covered offline against pglite +
+  in-memory workbook in `orchestrator.test.ts` (7 tests), then proven on
+  real infra by the script.
+- **Two schema/type gaps closed to make persistence correct:**
+  - `ExtractionTemplateShape` (the `extraction_templates.template` jsonb)
+    gained `vendor` and `direction`. Without them, a template
+    round-tripped through Postgres would lose exactly the two fields that
+    let a repeat sender skip AI (vendor fills the row) and let a
+    revenue-notice sender be filtered on re-scan (direction). This is a
+    jsonb shape change only — no DDL migration needed.
+  - `ScanLogEntry` gained `subjectHash`. The `scan_log` table requires
+    `subject_hash` (section 5.2 / 9: "the body of discarded mail is never
+    stored"). The hash is computed **in the pipeline**, at the keep/discard
+    decision point, via a single `logEntry()` helper — so the raw subject
+    never propagates past the pipeline into the persisted log. Enough to
+    spot-check "was this message seen and why", never enough to
+    reconstruct content.
+- **`db/client.ts` made lazy.** The drizzle instance + pg Pool are now
+  built on first *use* (via a Proxy), not at import. So importing any
+  module in the auth/mail chain no longer requires `POSTGRES_URL` merely
+  to load — which is what lets `orchestrator.ts` be unit-tested against an
+  injected pglite db with no real Postgres env. Real-robustness win, not
+  just test convenience.
+- **Test DDL de-duplicated.** The hand-written CREATE TABLE statements
+  (previously inline in `schema.test.ts`) moved to `src/lib/db/test-ddl.ts`
+  and are now shared by both `schema.test.ts` and `orchestrator.test.ts`,
+  so there's a single copy to keep in sync with `schema.ts` (reducing the
+  drift risk that previously masked the tax_years double-PK bug).
+- **Accepted test residue.** Like milestone 1's orphan workbooks, the
+  milestone-5 script leaves two orphaned scan-target Sheets per run (URLs
+  logged) and some scan_* rows on the test user in Postgres. The next run
+  resets the Postgres rows (`freshScanTarget`); a full Postgres teardown
+  belongs with the E2E gate (section 13), not this standalone check.
+- **Not yet done in milestone 5's scope:** the pipeline still doesn't
+  *emit* new `sender_fingerprints` (it consumes pre-seeded ones but
+  detects marketing heuristically each run rather than learning a
+  persisted fingerprint). Not required by section 12.5's acceptance test;
+  a future learning enhancement. Also, PDF attachment bytes are still not
+  forwarded to the AI extractor (body-text only) — unchanged from the
+  offline phase, flagged in `anthropic-extractor.ts`.
+
 ## Milestone 1 (Foundation — auth, schema, workbook creation)
 
 - **Status: GREEN — acceptance test passes against real infra

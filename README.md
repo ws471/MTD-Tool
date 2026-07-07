@@ -29,17 +29,25 @@ section 14.3):
   "Milestone 1"). Note: no UI screen has been rewired to this real
   backend yet — the eight screens still render from the in-memory
   dev-seed; connecting them is later work.
-- **Milestones 5, 6, 7 and the section 13 E2E gate — not started.** These
-  need real IMAP/live-mailbox testing (5), the real Sheets/Postgres
-  read-write paths behind the UI (6), Plan/session state (7), and the
-  full scripted gate with teardown (13). Not claimed green.
+- **Milestone 5 (Email scan) — green.** The scan orchestrator
+  (`src/lib/mail/orchestrator.ts`) ties the pipeline to real Postgres
+  (checkpoints, transparency log, learned templates) and real workbook
+  writes. The section 12.5 acceptance test passes end-to-end against real
+  Neon Postgres + a real Google Sheet + the live Anthropic API via
+  `npx tsx scripts/milestone5-scan.ts` (fixture mailbox stands in for
+  IMAP, per section 14.3). See DECISIONS.md "Milestone 5".
+- **Milestones 6, 7 and the section 13 E2E gate — not started.** These
+  need the real Sheets/Postgres read-write paths behind the UI (6),
+  Plan/session state (7), and the full scripted gate with teardown (13).
+  Live-mailbox IMAP testing (the real `ImapMailAccount`) also waits for a
+  post-handover app password. Not claimed green.
 
 ## Running locally (offline slice)
 
 ```bash
 npm install
 npm run fixtures:generate   # regenerates fixtures/ — already committed, only needed if you edit scripts/generate-fixtures.ts
-npm test                    # 125 tests
+npm test                    # 132 tests
 npm run typecheck
 npm run lint
 npm run dev                 # http://localhost:3000 — UI backed by the fixture-seeded in-memory workbook

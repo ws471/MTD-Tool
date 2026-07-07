@@ -5,7 +5,7 @@ import { FixtureMailAccount } from "./fixture-account";
 import { FixtureAiExtractor } from "@/lib/ai/fakes";
 import { buildTransactionFromScanResult } from "./build-transaction";
 import { dedupeBySourceRef } from "@/lib/workbook/rows";
-import type { SenderFingerprint, ExtractionTemplate } from "./pipeline";
+import { hashSubject, type SenderFingerprint, type ExtractionTemplate } from "./pipeline";
 
 const FIXTURES_ROOT = path.resolve(__dirname, "../../../fixtures");
 const FULL_RANGE = { from: new Date(2025, 7, 1), to: new Date(2025, 8, 30) }; // Aug-Sep 2025, covers the fixture mailbox
@@ -120,12 +120,17 @@ describe("runAccountScan — fixture mailbox (section 13, milestone 5)", () => {
     const result = await runAccountScan(account, "acct1", range, [], fingerprints, templates, ai);
 
     expect(result.kept.find((k) => k.message.id === "msg_invoice_orbital_phase2")).toBeUndefined();
-    expect(result.log).toContainEqual({
+    const entry = result.log.find((l) => l.messageRef === "msg_invoice_orbital_phase2");
+    expect(entry).toMatchObject({
       messageRef: "msg_invoice_orbital_phase2",
       sender: "invoicing@productandbrands.com",
       action: "discarded",
       reason: "revenue notice, excluded",
     });
+    // Transparency log carries a subject *hash*, never the raw subject
+    // (section 9). Assert it's the real SHA-256, not the plaintext.
+    expect(entry!.subjectHash).toBe(hashSubject("Invoice PB-2026-014 sent to Orbital Systems"));
+    expect(entry!.subjectHash).not.toContain("Invoice");
   });
 
   it("also excludes a repeat revenue-direction sender via the learned extraction template, without a second AI call", async () => {
@@ -167,21 +172,25 @@ describe("runAccountScan — fixture mailbox (section 13, milestone 5)", () => {
     localTemplates.push(...first.newExtractionTemplates);
     expect(stubAi.calls).toBe(1);
     expect(first.kept).toHaveLength(0);
-    expect(first.log).toContainEqual({
-      messageRef: "msg_a",
-      sender: "invoicing@productandbrands.com",
-      action: "discarded",
-      reason: "revenue notice, excluded",
-    });
+    expect(first.log).toContainEqual(
+      expect.objectContaining({
+        messageRef: "msg_a",
+        sender: "invoicing@productandbrands.com",
+        action: "discarded",
+        reason: "revenue notice, excluded",
+      }),
+    );
 
     const second = await runScanPipeline([senderMessage("msg_b", "2026-06-10")], [], localTemplates, stubAi);
     expect(stubAi.calls).toBe(1); // no second AI call — the cached template's direction filtered it
     expect(second.kept).toHaveLength(0);
-    expect(second.log).toContainEqual({
-      messageRef: "msg_b",
-      sender: "invoicing@productandbrands.com",
-      action: "discarded",
-      reason: "revenue notice, excluded",
-    });
+    expect(second.log).toContainEqual(
+      expect.objectContaining({
+        messageRef: "msg_b",
+        sender: "invoicing@productandbrands.com",
+        action: "discarded",
+        reason: "revenue notice, excluded",
+      }),
+    );
   });
 });

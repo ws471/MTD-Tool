@@ -1,3 +1,4 @@
+import { createHash } from "node:crypto";
 import type { MailMessage } from "./types";
 import { formatIsoDate } from "@/lib/tax/engine";
 
@@ -68,8 +69,33 @@ export type ScanAction = "kept" | "discarded";
 export interface ScanLogEntry {
   messageRef: string;
   sender: string;
+  /**
+   * SHA-256 of the subject, never the subject itself (section 9: "the
+   * body of discarded mail is never stored"). The hash is computed here,
+   * at the point of the keep/discard decision, so the raw subject never
+   * propagates past the pipeline into the persisted transparency log
+   * (scan_log.subject_hash). Enough to spot-check "was this specific
+   * message seen and why", not enough to reconstruct content.
+   */
+  subjectHash: string;
   action: ScanAction;
   reason: string;
+}
+
+/** section 9 privacy: only the hash of a subject is ever persisted. */
+export function hashSubject(subject: string): string {
+  return createHash("sha256").update(subject).digest("hex");
+}
+
+/** Builds a transparency-log entry, always hashing the subject (never storing it raw). */
+function logEntry(message: MailMessage, action: ScanAction, reason: string): ScanLogEntry {
+  return {
+    messageRef: message.id,
+    sender: message.from,
+    subjectHash: hashSubject(message.subject),
+    action,
+    reason,
+  };
 }
 
 export interface ScanResultItem {
@@ -135,13 +161,13 @@ export async function runScanPipeline(
     // Stage 1: known non-transactional sender — skip without AI.
     const fp = fingerprintByAddr.get(fromLower) ?? fingerprintByAddr.get(domain);
     if (fp && fp.isTransactional === "not_transactional") {
-      log.push({ messageRef: message.id, sender: message.from, action: "discarded", reason: "known_non_transactional_sender" });
+      log.push(logEntry(message, "discarded", "known_non_transactional_sender"));
       continue;
     }
 
     // Stage 2: cheap bulk-mail heuristics.
     if (isLikelyMarketing(message)) {
-      log.push({ messageRef: message.id, sender: message.from, action: "discarded", reason: "marketing" });
+      log.push(logEntry(message, "discarded", "marketing"));
       continue;
     }
 
@@ -150,11 +176,11 @@ export async function runScanPipeline(
     if (template) {
       const extracted = extractWithTemplate(message, template);
       if (extracted.direction === "revenue") {
-        log.push({ messageRef: message.id, sender: message.from, action: "discarded", reason: "revenue notice, excluded" });
+        log.push(logEntry(message, "discarded", "revenue notice, excluded"));
         continue;
       }
       kept.push({ message, extracted, stage: "extraction_template" });
-      log.push({ messageRef: message.id, sender: message.from, action: "kept", reason: "extraction_template" });
+      log.push(logEntry(message, "kept", "extraction_template"));
       continue;
     }
 
@@ -185,7 +211,7 @@ export async function runScanPipeline(
       );
     } catch {
       for (const message of forAi) {
-        log.push({ messageRef: message.id, sender: message.from, action: "discarded", reason: "ai_extraction_failed" });
+        log.push(logEntry(message, "discarded", "ai_extraction_failed"));
       }
     }
 
@@ -196,11 +222,11 @@ export async function runScanPipeline(
         const fromLower = message.from.toLowerCase();
         const extracted = byId.get(message.id);
         if (!extracted) {
-          log.push({ messageRef: message.id, sender: message.from, action: "discarded", reason: "ai_no_result" });
+          log.push(logEntry(message, "discarded", "ai_no_result"));
           continue;
         }
         if (!extracted.isTransactional) {
-          log.push({ messageRef: message.id, sender: message.from, action: "discarded", reason: "ai_not_transactional" });
+          log.push(logEntry(message, "discarded", "ai_not_transactional"));
           continue;
         }
 
@@ -229,12 +255,12 @@ export async function runScanPipeline(
         // received on cash basis). Logged so there's a record it was seen
         // (section 9), per Will, 2026-07-07 — see DECISIONS.md.
         if (extracted.direction === "revenue") {
-          log.push({ messageRef: message.id, sender: message.from, action: "discarded", reason: "revenue notice, excluded" });
+          log.push(logEntry(message, "discarded", "revenue notice, excluded"));
           continue;
         }
 
         kept.push({ message, extracted, stage: "ai" });
-        log.push({ messageRef: message.id, sender: message.from, action: "kept", reason: "ai" });
+        log.push(logEntry(message, "kept", "ai"));
       }
     }
   }
