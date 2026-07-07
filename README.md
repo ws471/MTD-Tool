@@ -19,20 +19,27 @@ section 14.3):
   standing in for IMAP), the aggregator/duplicates/triage/revenue/export
   logic, and all eight UI screens (wired to real business logic via an
   in-memory dev-seed built from the fixtures — see "Running locally"
-  below). 117 tests passing, clean typecheck, 0 lint errors.
-- **Credentialed milestones — not started.** Milestones 1, 5, 6, 7 and the
-  section 13 end-to-end gate all require real Google Cloud OAuth, a real
-  service account, real Vercel Postgres, and (for milestone 5) either a
-  live mailbox or a local IMAP test server. These are **not** claimed as
-  green. See "Provisioning the credentialed phase" below for exactly what
-  to set up next.
+  below). 125 tests passing, clean typecheck, 0 lint errors.
+- **Milestone 1 (Foundation) — green.** Auth (Google OAuth interactive +
+  TEST_MODE headless path), the Postgres schema pushed to the real Neon
+  database, and per-user workbook creation in the user's own Drive with
+  the service account as editor. The section 12.1 isolation acceptance
+  test passes end-to-end against real Google + Postgres infrastructure
+  via `npx tsx scripts/milestone1-isolation.ts` (see DECISIONS.md
+  "Milestone 1"). Note: no UI screen has been rewired to this real
+  backend yet — the eight screens still render from the in-memory
+  dev-seed; connecting them is later work.
+- **Milestones 5, 6, 7 and the section 13 E2E gate — not started.** These
+  need real IMAP/live-mailbox testing (5), the real Sheets/Postgres
+  read-write paths behind the UI (6), Plan/session state (7), and the
+  full scripted gate with teardown (13). Not claimed green.
 
 ## Running locally (offline slice)
 
 ```bash
 npm install
 npm run fixtures:generate   # regenerates fixtures/ — already committed, only needed if you edit scripts/generate-fixtures.ts
-npm test                    # 117 tests
+npm test                    # 125 tests
 npm run typecheck
 npm run lint
 npm run dev                 # http://localhost:3000 — UI backed by the fixture-seeded in-memory workbook
@@ -61,7 +68,9 @@ Per section 14.3 of the brief, before the credentialed milestones (1, 5,
 6, 7, E2E) can run:
 
 1. **Google Cloud project** with an OAuth client (identity + `drive.file`
-   scope) and a service account.
+   scope) and a service account. **Enable the Google Sheets API and the
+   Google Drive API** on the project (APIs & Services → Library) — without
+   both, workbook creation fails with a 403 `accessNotConfigured`.
 2. **Publish the OAuth consent screen to "In production"** before
    capturing any test refresh tokens — non-sensitive scopes don't need
    Google review, but a consent screen left in "Testing" status expires

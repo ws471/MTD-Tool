@@ -25,21 +25,29 @@ Sonnet-executed, per user message 2026-07-07).
 
 ## Milestone 1 (Foundation — auth, schema, workbook creation)
 
-- **Status: built, blocked on a Google Cloud API-enablement step, not
-  code.** `src/lib/auth/{google,session,workspace}.ts`, the three routes
-  under `src/app/api/auth/`, and `scripts/milestone1-isolation.ts` are
-  written and type-check. Confirmed working against real infra: OAuth
-  refresh-token exchange for both test accounts, identity fetch (correct
-  email/sub back for both), and the real Neon Postgres connection/schema
-  (see below). **Blocked** at the workbook-creation step: the "mtdtool"
-  GCP project returns 403 `accessNotConfigured` — the Google Sheets API
-  (and very likely the Drive API, not yet hit) aren't enabled on that
-  project yet. This is a Google Cloud Console step, not something fixable
-  in code. **Will needs to enable, then the script can be re-run:**
-  https://console.developers.google.com/apis/api/sheets.googleapis.com/overview?project=117370245095
-  and https://console.developers.google.com/apis/api/drive.googleapis.com/overview?project=117370245095
-  (or APIs & Services → Library → search "Google Sheets API" / "Google
-  Drive API" → Enable, for project `mtdtool`).
+- **Status: GREEN — acceptance test passes against real infra
+  (2026-07-07).** `scripts/milestone1-isolation.ts` ran end to end
+  against real Google OAuth, real Google Sheets/Drive, and real Neon
+  Postgres, all 11 checks passing: two test accounts
+  (`ws@william.im`, `will@aileron.design`) each signed in via the
+  TEST_MODE refresh-token path, each got a distinct workbook created in
+  its own Drive (`1ggx0pae…`, `13JOjv3d…`) with the service account added
+  as editor (verified by the service account successfully reading
+  `sa103_boxes` — 16 rows = header + 14 boxes + footnote — from both);
+  re-signing in as account 1 reopened the same workbook rather than
+  creating a second; and the isolation claim itself holds at the Drive
+  permission boundary — **each account's own OAuth token cannot read the
+  other account's workbook**, not merely app-level query scoping. This
+  satisfies section 12.1's acceptance test.
+  - Earlier this session it was briefly blocked on the Google Sheets /
+    Drive APIs not being enabled on the `mtdtool` GCP project (403
+    `accessNotConfigured`); Will enabled both and the re-run passed.
+  - Teardown (section 13) is NOT part of this script — each run creates
+    real workbooks that persist in the test accounts' Drives (the two
+    IDs above are the first such pair). The service account is editor,
+    not owner, so it can't delete them; per the brief this is accepted,
+    and a teardown/orphan-logging step belongs with the E2E gate script,
+    not this standalone milestone-1 check. Left for the E2E gate work.
 - **Real schema bug caught by pushing to real Postgres, not the offline
   pglite test.** `tax_years` had both an `id` primary key and a second,
   conflicting composite `primaryKey()` — real Postgres rejects two
