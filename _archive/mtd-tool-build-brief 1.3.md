@@ -1,7 +1,7 @@
 # MTD Tool 1.0: Build brief
 
 **Type:** Build specification for Claude Code, one continuous build, numbered for reference
-**Version:** 1.3, 7 July 2026. Corrects the refresh-token expiry claim in section 3 (expiry is driven by OAuth consent-screen publishing status, not scope sensitivity) and adds publishing the consent screen to In production as a build prerequisite in 14.3, so the test-auth refresh tokens are long-lived. Repo hygiene: this file is the only brief; versioned copies are deleted or archived. Version 1.2 added the guarded headless auth path, the refresh-before-write policy for direct sheet edits, E2E teardown notes, and the drive.file re-consent path. Version 1.1 applied the nine points from the first review plus a consistency pass.
+**Date:** 7 July 2026
 **Owner:** Will Soper
 **Companion files (canonical, do not reinterpret):** `mtd-tool-v6.html` (design and interaction reference), `ledger-workbook-draft.xlsx` (workbook schema and formulas), `mtd-tool-logo-v3.svg` (mark)
 
@@ -18,19 +18,19 @@ Two users at launch (Will and Khara), each a separate taxpayer with a fully isol
 ## 2. Hard rules for this build
 
 1. **One continuous build, self-verified.** The build is not complete until every milestone acceptance test in section 12 and the end-to-end script in section 13 run green. Do not report completion without running them. Fix and re-run on failure.
-2. **The mockup is canonical.** `mtd-tool-v6.html` defines the visual system (colours, type, spacing, shadows, components) and the interaction model (supplier flow, keyboard handling, motion, toasts). Copy it. Do not redesign, restyle or invent alternatives. Where a screen or state is not in the mockup, extend its existing patterns. Where this brief and the mockup conflict, the brief governs: the one known case is the Export screen's Copy figures button, which the mockup shows and rule 4 forbids, so it is not built.
+2. **The mockup is canonical.** `mtd-tool-v6.html` defines the visual system (colours, type, spacing, shadows, components) and the interaction model (supplier flow, keyboard handling, motion, toasts). Copy it. Do not redesign, restyle or invent alternatives. Where a screen or state is not in the mockup, extend its existing patterns.
 3. **The workbook is canonical.** `ledger-workbook-draft.xlsx` defines the sheet tabs, columns, seed data shape and summary formulas. The app creates this structure per user and treats the header row as schema.
 4. **No manual retyping anywhere.** Research finding: HMRC digital links require an unbroken electronic chain, file import qualifies, retyping does not. No screen may present figures for the user to transcribe into other software. Exports are files plus an in-app import walkthrough.
 5. **Batch all Google Sheets access.** Limits are 60 requests per minute per user and 300 per project. Reads are paged, writes are batched appends or batch updates, and every call path has exponential backoff. One API call per row is a defect.
-6. **Tax constants are data, not code.** All rates, allowances, thresholds and deadlines live in a constants table (section 7.3) keyed by tax year, because they change at every Budget.
+6. **Tax constants are data, not code.** All rates, allowances, thresholds and deadlines live in a constants table (section 10.4) keyed by tax year, because they change at every Budget.
 7. **British English throughout the UI. No em dashes in any user-facing text.**
 
 ## 3. Stack
 
 - Next.js (App Router) on Vercel, fluid compute enabled, `maxDuration` raised on scan routes (800s is available on Pro).
 - Vercel Postgres for users, connected accounts, encrypted credentials, saved CSV mappings, learning caches, scan checkpoints, session state and the scan transparency log.
-- Google Sheets as the per-user ledger database. The workbook is created in and owned by the user's own Drive, because service accounts have no Drive storage quota of their own, so a service-account-owned file model breaks beyond a handful of users. Ownership works as follows: sign-in requests identity plus the `drive.file` scope (non-restricted), onboarding uses the user's session token once to create the workbook in their Drive, and the service account is added as an editor at creation. All subsequent reads and writes go through the service account, and the user's token is not stored. If the workbook ever needs recreating, including when the user deletes it from their own Drive (which the editor-only service account cannot undo), the recreation flow re-triggers the sign-in consent to obtain a fresh `drive.file` grant rather than assuming a stored token.
-- Google Sign-In for identity plus `drive.file` as above. Neither scope is restricted, so no Google verification review is needed, but refresh-token lifetime is governed by the consent screen's publishing status rather than by scope: an app left in Testing status expires refresh tokens after seven days regardless of scopes, so the consent screen must be published to In production (which non-sensitive scopes allow without review) for the test-auth tokens in section 13 to be long-lived.
+- Google Sheets as the per-user ledger database, accessed by a service account. Each user's workbook is shared to the service account and to the user's own Google account.
+- Google Sign-In for identity only (no restricted scopes, so no verification burden and no 7-day expiry).
 - Email access over IMAP with per-account Google app passwords, stored encrypted in Postgres. The mail layer is a swappable module with a documented interface, because Google may tighten app-password access, and the Gmail API behind OAuth is the named fallback implementation.
 - Anthropic API server-side for all AI jobs. One key, stored as a Vercel environment variable.
 - All Google and Anthropic calls happen server-side. No secrets reach the browser.
@@ -38,7 +38,7 @@ Two users at launch (Will and Khara), each a separate taxpayer with a fully isol
 ## 4. Users and accounts model
 
 1. Signing in with Google creates or opens a workspace. A workspace owns one workbook, its own connected search accounts, its own learning caches, its own settings. No data is shared between workspaces.
-2. First run per user: create the workbook from the canonical structure in the user's own Drive via their `drive.file` grant (so they own it, per section 3), add the service account as editor, seed `sa103_boxes` and the constants, then walk through adding at least one search account (email plus app password, with on-screen instructions for generating one) before Import unlocks.
+2. First run per user: create the workbook from the canonical structure, share it to the user's Google account, seed `sa103_boxes` and the constants, then walk through adding at least one search account (email plus app password, with on-screen instructions for generating one) before Import unlocks.
 3. Search accounts are unlimited per workspace and independent of the sign-in identity. The sign-in account can also be added as a search account.
 
 ## 5. Data model
@@ -52,7 +52,7 @@ Two users at launch (Will and Khara), each a separate taxpayer with a fully isol
 - `summary`: live formulas as in the companion file. The app computes its own summaries independently; if app totals and sheet formulas disagree, that is a defect to surface, not to hide.
 - `README`: as in the companion file.
 
-Dedupe on `source_ref` before any write, so re-running a scan or re-uploading a CSV never duplicates rows. `source_ref` is the single dedupe column, populated per source: the message id for email rows, file name plus row index for CSV rows, and an app-generated id for manual rows. The later mentions of message-id and filename-row dedupe in 6.2 and 6.3 describe this one mechanism, not separate ones.
+Dedupe on `source_ref` before any write, so re-running a scan or re-uploading a CSV never duplicates rows.
 
 ### 5.2 Postgres
 
@@ -67,7 +67,6 @@ Dedupe on `source_ref` before any write, so re-running a scan or re-uploading a 
 - `sessions`: user_id, kind, label, state_json, updated_at. Powers the Plan screen's resume cards.
 - `scan_log`: user_id, message_ref, sender, subject_hash, action (`kept`, `discarded`), reason, created_at. This is the transparency log; the body of discarded mail is never stored.
 - `questionnaire`: user_id, trade_start_date, works_from_home_hours_band, has_vehicle, accounting_basis, other fields per section 11. Collected once, editable in Settings, stored now so v1.1 advisor features need no schema change.
-- `workbook_cache`: user_id, tab, rows_json, synced_at. The app's read cache of the workbook, because Vercel is stateless and the Sheets rate limits forbid reading on every render. Write-through on every app write, full refresh of a tab when it is older than five minutes or the user requests sync, and the Data screen, Triage lists, summaries and Export all render from it. App-computed summaries come from this cache and are compared against the sheet's own formula values on Export as the independent check named in 5.1. Direct edits in Google Sheets are supported under one policy: the app refreshes the affected tab immediately before any batch write, and writes locate rows by `id` at write time rather than by cached position, so a user's direct edit is never clobbered by a stale index and the worst case is last-write-wins on a single cell both parties changed.
 
 ## 6. Modules
 
@@ -87,7 +86,7 @@ Pipeline per message, in order, cheapest first:
 3. `extraction_templates` lookup. A known sender with a template is parsed locally without an AI call.
 4. Anthropic API for the remainder, batched several messages per call, returning strict JSON: is_transactional, vendor, amount or null, currency, date, short description, confidence. Attachments (PDF receipts) are included when the body lacks an amount. A successful parse of a new sender writes an extraction template.
 
-Mechanics and the continuation model: a full retrospective scan cannot fit one function invocation under the 800-second ceiling, so the unit of work is one account-month slice. Each invocation processes a single slice (or less, if it nears its time budget), writes `scan_checkpoints` and results, and returns the next pending slice; the client loops, re-invoking until no slices remain, and shows progress from the checkpoints. A closed browser therefore pauses the scan rather than losing it, and the Plan catch-up card is just "scan from last checkpoint to today". No invocation may depend on in-memory state from a previous one. Results are grouped by vendor (normalising card-line and email naming) and written to `transactions` with `status = unprocessed`, deduped on message id. Items with no extractable amount carry an empty amount and surface in Triage with the amber inline field. The coverage grid on the Import screen renders directly from `scan_checkpoints`, and the stat line (read, transactional, auto-sorted, need amounts) comes from `scan_log` plus rule hits.
+Mechanics: the scan runs month by month per account, writing `scan_checkpoints` as it goes, so an interrupted scan resumes rather than restarts and the Plan catch-up card is just "scan from last checkpoint to today". Results are grouped by vendor (normalising card-line and email naming) and written to `transactions` with `status = unprocessed`, deduped on message id. Items with no extractable amount carry an empty amount and surface in Triage with the amber inline field. The coverage grid on the Import screen renders directly from `scan_checkpoints`, and the stat line (read, transactional, auto-sorted, need amounts) comes from `scan_log` plus rule hits.
 
 PayPal handling: PayPal receipt emails are parsed for the underlying merchant and filed under that merchant with a `via PayPal` tag; unparseable ones fall back to a PayPal group.
 
@@ -127,13 +126,13 @@ Year and quarter chips (Year replaces the quarter chips on annual-basis years). 
 
 ### 6.10 Settings
 
-Profile (Google identity, sign out). Tax years with a basis chip per year (Annual or Quarterly MTD) and add-year. Search accounts list with add and remove, including app password instructions. Questionnaire fields (editable). The Anthropic key is a single platform key in the Vercel environment (sections 3 and 8) and does not appear in Settings. Privacy: retention controls, delete-my-scan-data, and a link to the transparency log view (what was read, kept, discarded and why, rendered from `scan_log`). Workbook link.
+Profile (Google identity, sign out). Tax years with a basis chip per year (Annual or Quarterly MTD) and add-year. Search accounts list with add and remove, including app password instructions. Anthropic API key. Questionnaire fields (editable). Privacy: retention controls, delete-my-scan-data, and a link to the transparency log view (what was read, kept, discarded and why, rendered from `scan_log`). Workbook link.
 
 ## 7. Tax engine
 
 1. Tax year and MTD quarter derive from transaction date on cash basis, matching the workbook formulas exactly: years run 6 April to 5 April, quarters are 6 Apr to 5 Jul, 6 Jul to 5 Oct, 6 Oct to 5 Jan, 6 Jan to 5 Apr.
 2. Per-period summaries aggregate by SA103 box for expenses and by type for revenue, quarterly figures cumulative-capable for MTD (each update is the running total for the year to the quarter end, so the export offers both period and cumulative views, cumulative as the MTD default).
-3. The constants table, keyed by tax year and seeded for 2025-26 and 2026-27 with figures verified in July 2026, which the build must re-verify against GOV.UK before seeding rather than trusting this list as final: personal allowance £12,570 (frozen to April 2031), basic rate limit £50,270, Class 4 NIC 6% between £12,570 and £50,270 and 2% above, Class 2 abolished with voluntary rate £3.50 a week and small profits threshold £7,105 (2026/27), dividend allowance £500 with ordinary, upper and additional rates 10.75%, 35.75% and 39.35% from April 2026, personal savings allowance £1,000 and £500, trading allowance £1,000, MTD thresholds £50,000 (2026), £30,000 (2027), £20,000 (2028), VAT registration threshold £90,000. The estimate features that consume most of these are v1.1; the table ships now so they bolt on without schema work.
+3. The constants table, keyed by tax year and seeded for 2025-26 and 2026-27 with verified figures: personal allowance £12,570 (frozen to April 2031), basic rate limit £50,270, Class 4 NIC 6% between £12,570 and £50,270 and 2% above, Class 2 abolished with voluntary rate £3.50 a week and small profits threshold £7,105 (2026/27), dividend allowance £500 with ordinary and upper rates 10.75% and 35.75% from April 2026, personal savings allowance £1,000 and £500, trading allowance £1,000, MTD thresholds £50,000 (2026), £30,000 (2027), £20,000 (2028), VAT registration threshold £90,000. The estimate features that consume most of these are v1.1; the table ships now so they bolt on without schema work.
 
 ## 8. AI layer
 
@@ -163,7 +162,7 @@ Trade start date; whether any business spending predates it (pre-trading flag); 
 
 Build in this order. Each milestone has tests that must pass before the next begins. Write them as an automated suite where possible and a scripted manual check where not.
 
-1. **Foundation.** Auth, Postgres schema, workbook creation and seeding, Settings shell. Test: two fresh Google accounts sign in and each gets an isolated workspace with a correctly structured workbook created in and owned by their own Drive with the service account as editor; neither can reach the other's data.
+1. **Foundation.** Auth, Postgres schema, workbook creation and seeding, Settings shell. Test: two fresh Google accounts sign in and each gets an isolated workspace with a correctly structured workbook shared to them; neither can reach the other's data.
 2. **CSV import.** Test: three fixture CSVs with different layouts and sign conventions (Amex-like, Barclaycard-like, Starling-like, generated per section 13) import through the preview flow; re-uploading each produces zero new rows; a Starling-like file's credits and transfers are excluded; saved mappings load a second file of the same layout silently.
 3. **Triage.** Test: fixture data renders the supplier list with correct counts and totals; keyboard-only operation can sort five suppliers; a supplier decision writes a vendor rule and the workbook rows update in batched calls; undo restores state exactly; Stage 2 category application and Stage 3 resolve write correctly.
 4. **Aggregator module.** Test: a fixture Amazon card line plus fixture order emails produce a drill-in showing the correct line items; a per-item split writes rows summing exactly to the charge; a fixture PayPal receipt files under the underlying merchant with the via-PayPal tag.
@@ -177,12 +176,9 @@ Generate the fixture set as part of the build, deterministic and committed to th
 
 The end-to-end gate, run last as a script against a clean workspace: sign in, onboard, add the mocked mail account, upload all three CSVs, run a full scan, resolve duplicates, triage everything by rules plus scripted decisions, add revenue from the fixture invoice plus one manual entry, then assert the Export figures for 2025-26 (annual) and 2026-27 Q1 (quarterly) match the expected-outcome tables exactly and match the workbook's own summary formulas. The build is complete when this passes twice consecutively from clean state.
 
-Headless auth for the gate: Google's interactive consent screen cannot be scripted, so the two test accounts are authorised once by hand during setup and their refresh tokens stored as environment variables. A test-auth path, compiled in only when a `TEST_MODE` flag and its secret are set and refusing to run otherwise, exchanges those tokens for sessions and for the `drive.file` grant, so milestone 1 and the E2E gate run unattended while production retains only the interactive flow. Teardown after each run purges the workspace's Postgres data and drops the service account's access to the run's workbook, and because the service account is editor rather than owner it cannot delete the file itself, so each run leaves one orphaned workbook in the test account's Drive. That is accepted: the teardown script logs the orphan's URL and the test Drives get a manual sweep periodically.
-
 ## 14. Working instructions for the build agent
 
-1. This document, `mtd-tool-build-brief.md` version 1.3, is the only brief; if any other or older brief file is present in the repo, ignore it. Read this brief and all three companion files fully before writing code, then implement in the section 12 order without pausing for design decisions, because they are all made here. If something is genuinely unspecified, choose the option most consistent with the mockup and the workbook, and record the choice in a `DECISIONS.md` rather than stopping.
+1. Read this brief and both companion files fully before writing code, then implement in the section 12 order without pausing for design decisions, because they are all made here. If something is genuinely unspecified, choose the option most consistent with the mockup and the workbook, and record the choice in a `DECISIONS.md` rather than stopping.
 2. Do not gold-plate: nothing from section 10, no theming options, no additional export formats, no speculative abstractions beyond the mail-layer interface specified in section 3.
-3. Build-time prerequisites, provisioned by Will before the run starts: a Google Cloud project with the OAuth client and the service account, the OAuth consent screen published to In production before tokens are captured (section 3, otherwise the refresh tokens expire after seven days and the unattended gate breaks a week later with a confusing auth failure), two test Google accounts for milestone 1 with their refresh tokens captured once by hand for the test-auth path (section 13), a Vercel Pro project with Postgres, and the Anthropic key. Auth and Sheets cannot be mocked, so milestone 1 and every workbook test run against real Google infrastructure. Only mail is mockable, behind the module interface, and the fixture mailbox stands in for it during the build; real app passwords and live-mailbox testing happen after handover. Environment variables to document in the README: Google OAuth client, service account JSON, Anthropic key, Postgres URL, encryption key for stored app passwords, and the TEST_MODE flag, secret and test-account refresh tokens.
+3. Environment variables to expect and document in the README: Google OAuth client (identity), service account JSON, Anthropic key, Postgres URL, encryption key for stored app passwords. Real app passwords and live-mailbox testing happen after handover; the fixture mailbox stands in during the build.
 4. Commit per milestone with the test run output, so the history shows each gate passing.
-5. Two code-level notes: the Export filter `dup_primary != FALSE` is deliberate, because it keeps primaries and non-duplicates (empty cell) while excluding suppressed rows, so comment it in code and never simplify it to `== TRUE`; and there is no rotation story for the app-password encryption key in v1.0, which is accepted and must be recorded in `DECISIONS.md`.
