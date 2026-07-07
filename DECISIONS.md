@@ -78,18 +78,39 @@ Sonnet-executed, per user message 2026-07-07).
 
 ## Export
 
-- **QuickBooks CSV format not independently re-verified this pass.**
-  Section 6.9 requires the format "verified against QuickBooks Sole
-  Trader's current import spec at build time" and separately flags that
-  import path as unstable. Two WebFetch attempts against QuickBooks'
-  published CSV-import documentation both failed on network errors
-  (`ECONNRESET`, timeout). Implemented the standard, well-documented
-  3-column generic bank-transaction CSV shape (Date, Description, Amount;
-  MM/DD/YYYY; negative for money out) as the best-available fallback. This
-  must be re-verified against QuickBooks' live documentation, or a small
-  real test import, before the Export screen's QuickBooks CSV output is
-  relied on for an actual filing — flagging per section 12.6's own format
-  check requirement rather than silently shipping unverified.
+- **QuickBooks CSV format not independently re-verified this pass —
+  milestone 6's QuickBooks path is AMBER, not green.** Section 6.9
+  requires the format "verified against QuickBooks Sole Trader's current
+  import spec at build time" and separately flags that import path as
+  unstable. Two WebFetch attempts against QuickBooks' published
+  CSV-import documentation both failed on network errors (`ECONNRESET`,
+  timeout). Implemented the standard, well-documented 3-column generic
+  bank-transaction CSV shape (Date, Description, Amount; MM/DD/YYYY;
+  negative for money out) as the best-available fallback.
+  - **Per Will's instruction (2026-07-07): held open deliberately, not
+    blocking the credentialed milestones.** Will owns confirming the
+    format against a real QuickBooks Sole Trader import — not to be
+    guessed further in this build.
+  - **Isolated into its own file so correcting it is a single-file
+    change.** `generateQuickBooksCsv` and a new `QUICKBOOKS_FORMAT_STATUS`
+    constant (`"amber_unverified" | "green"`) now live in
+    `src/lib/export/quickbooks.ts`, split out of the shared
+    `src/lib/export/generators.ts` (which now holds only the
+    format-agnostic `generateGenericMtdCsv`). The column mapping, header
+    row, date format, and sign convention are entirely contained there —
+    nothing outside that file needs to change once Will confirms the real
+    format.
+  - **Status threaded to the UI as a code-enforced gate, not just a
+    comment.** `QUICKBOOKS_FORMAT_STATUS` is passed from
+    `src/app/(app)/export/page.tsx` into `ExportClient`, which renders an
+    amber "unverified format" badge on the QuickBooks CSV button plus an
+    explanatory note, so the amber state is visible in the product, not
+    just in this file. Flip the constant to `"green"` (and update this
+    entry) once verified — that one change removes the UI warning too.
+  - `quickbooks.test.ts` asserts the constant stays `"amber_unverified"`
+    and covers the CSV shape's own internal consistency — it does NOT
+    assert conformance to QuickBooks' real import spec, and a green test
+    run here must not be read as milestone-6 QuickBooks-path green.
 - **Open duplicate group representation.** The brief doesn't name a column
   for "detected but not yet confirmed/rejected" duplicate candidates.
   Modelled as dup_group set with dup_primary left empty (distinct from
@@ -116,6 +137,18 @@ Sonnet-executed, per user message 2026-07-07).
   in Triage (mark not_sure, no box). Not fixed in the pipeline itself
   because the fixture set only exercises this one case and a real fix
   needs a live-AI-informed design decision, not a guess.
+  - **Held by Will (2026-07-07): explicitly deferred, not an unowned gap.**
+    Flagged to Will as scope creep against sections 6.2/6.7 (email
+    scanning is expense-only by design; revenue comes from invoices and
+    manual entry). Recommendation given: add a `direction` signal to the
+    AI extraction result so the orchestrator in
+    `src/lib/mail/pipeline.ts` can route revenue-direction emails to
+    `revenue` instead of fabricating an expense transaction, rather than
+    leaving them for manual Triage correction. Will held on both the
+    explanation and the recommendation pending his call — **no pipeline
+    code changed**. The dev-seed-level filter in `src/lib/dev/seed.ts`
+    (excluding `invoice_notice` category fixtures) remains a workaround,
+    not a fix, and stays in place until Will decides.
 
 ## UI
 

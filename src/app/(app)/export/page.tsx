@@ -3,6 +3,7 @@ import { gridToTransactions, gridToRevenue, gridToSa103Boxes } from "@/lib/workb
 import { computePeriodFigures } from "@/lib/export/figures";
 import { runPreflight } from "@/lib/export/preflight";
 import { quarterWindows } from "@/lib/tax/engine";
+import { QUICKBOOKS_FORMAT_STATUS } from "@/lib/export/quickbooks";
 import { ExportClient } from "./ExportClient";
 
 const SELECTED_TAX_YEAR = "2026-27";
@@ -32,7 +33,12 @@ export default async function ExportPage() {
         <h1>Export</h1>
         <div className="k">Quarterly figures, ready for MTD filing</div>
       </div>
-      <ExportClient taxYear={SELECTED_TAX_YEAR} periods={periods} boxes={boxes} />
+      <ExportClient
+        taxYear={SELECTED_TAX_YEAR}
+        periods={periods}
+        boxes={boxes}
+        quickBooksFormatStatus={QUICKBOOKS_FORMAT_STATUS}
+      />
     </>
   );
 }

@@ -232,7 +232,8 @@ export async function generateExportCsvAction(
   const { store, spreadsheetId } = await getDevState();
   const { gridToTransactions, gridToRevenue, gridToSa103Boxes } = await import("@/lib/workbook/rows");
   const { computePeriodFigures } = await import("@/lib/export/figures");
-  const { generateQuickBooksCsv, generateGenericMtdCsv } = await import("@/lib/export/generators");
+  const { generateGenericMtdCsv } = await import("@/lib/export/generators");
+  const { generateQuickBooksCsv } = await import("@/lib/export/quickbooks");
   const { quarterWindows, formatIsoDate } = await import("@/lib/tax/engine");
 
   const transactions = gridToTransactions(await store.readTab(spreadsheetId, "transactions"));

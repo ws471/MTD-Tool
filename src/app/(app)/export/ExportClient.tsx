@@ -28,7 +28,14 @@ function download(filename: string, content: string) {
   URL.revokeObjectURL(url);
 }
 
-export function ExportClient({ taxYear, periods, boxes }: { taxYear: string; periods: PeriodView[]; boxes: Sa103BoxRow[] }) {
+interface ExportClientProps {
+  taxYear: string;
+  periods: PeriodView[];
+  boxes: Sa103BoxRow[];
+  quickBooksFormatStatus: "amber_unverified" | "green";
+}
+
+export function ExportClient({ taxYear, periods, boxes, quickBooksFormatStatus }: ExportClientProps) {
   const [quarter, setQuarter] = useState<PeriodView["quarter"]>("Q1");
   const period = periods.find((p) => p.quarter === quarter)!;
   const boxNameByNumber = new Map(boxes.map((b) => [b.box, b.name]));
@@ -91,11 +98,31 @@ export function ExportClient({ taxYear, periods, boxes }: { taxYear: string; per
             <div style={{ display: "flex", flexDirection: "column", gap: 8 }}>
               <button className="btn hot" onClick={() => exportCsv("quickbooks")}>
                 QuickBooks CSV
+                {quickBooksFormatStatus === "amber_unverified" && (
+                  <span
+                    style={{
+                      marginLeft: 8,
+                      fontSize: 10.5,
+                      fontWeight: 500,
+                      padding: "2px 8px",
+                      borderRadius: 100,
+                      background: "var(--amber-bg)",
+                      color: "var(--amber)",
+                    }}
+                  >
+                    unverified format
+                  </span>
+                )}
               </button>
               <button className="btn2" onClick={() => exportCsv("generic")}>
                 Generic MTD CSV
               </button>
             </div>
+            {quickBooksFormatStatus === "amber_unverified" && (
+              <div style={{ fontSize: 11.5, color: "var(--amber)", marginTop: 10 }}>
+                Not yet confirmed against a real QuickBooks Sole Trader import (section 12.6). See DECISIONS.md.
+              </div>
+            )}
           </div>
           <div className="card">
             <h2>Checks</h2>
