@@ -97,6 +97,71 @@ Sonnet-executed, per user message 2026-07-07).
   Export pre-flight's "no open duplicates" check and the Duplicates screen
   both read this same state.
 
+## Email pipeline
+
+- **No revenue/expense distinction in the scan pipeline itself.** Found
+  while building the dev-seed UI preview: an "invoice sent" notification
+  email (revenue-side, section 6.7) was being kept by the transactional
+  filter (correctly — it does reference money moving) and then turned into
+  a phantom expense transaction by `buildTransactionFromScanResult`,
+  showing up in Triage as a £4,250 "supplier". The brief scopes email
+  scanning to expenses (section 6.2) and revenue capture to a separate
+  invoice-upload flow (section 6.7), but doesn't specify how a scan should
+  handle a transactional email that is actually about revenue rather than
+  an expense. Filtered out for the dev seed by fixture category; the real
+  pipeline (`src/lib/mail/pipeline.ts`) has no such filter yet — a
+  production build should either have the AI extractor flag
+  revenue-direction emails so the orchestrator routes them to `revenue`
+  instead of `transactions`, or accept that these need manual correction
+  in Triage (mark not_sure, no box). Not fixed in the pipeline itself
+  because the fixture set only exercises this one case and a real fix
+  needs a live-AI-informed design decision, not a guess.
+
+## UI
+
+- **Next.js App Router routes, not the mockup's single-page JS toggling.**
+  The mockup (`mtd-tool-v6.html`) is one static HTML file that shows/hides
+  `.screen` divs via a `go()` JS function. Hard rule 2 ("copy the mockup")
+  is read as governing the *visual design and interaction model* (colours,
+  type, spacing, components, keyboard handling, motion, toasts), not the
+  literal single-file architecture — the mockup is a design reference, not
+  an architecture prescription. Built as one route per screen under
+  `src/app/(app)/`, sharing a layout that renders the exact nav rail
+  markup/CSS from the mockup. Visual output is pixel-matched (verified via
+  the browser preview against the mockup's screenshots); only the
+  file/routing structure differs, which is invisible to the user.
+- **Server Actions instead of hand-rolled API routes.** All mutations
+  (triage decisions, duplicate confirm/reject, revenue entry) are
+  `"use server"` functions called directly from client components, with
+  `revalidatePath` refreshing server-rendered data. Chosen over API route
+  handlers because it needed far less boilerplate for the same behaviour
+  and is the idiomatic Next.js App Router pattern for this kind of
+  same-origin mutation.
+- **Dev-seed module for UI preview without live credentials.**
+  `src/lib/dev/seed.ts` builds an in-memory workbook from the real section-
+  13 fixtures (CSV import, email scan, revenue, then a handful of
+  programmatic Stage-1 triage decisions so Plan/Export have partial
+  progress to show, matching the mockup's own "14 of 63 decided" demo
+  state). Deliberately skips classification on import — everything lands
+  `status: "unprocessed"`, matching a genuinely fresh import, so the
+  Triage screen has real work to demo interactively. Exists only under
+  `src/lib/dev/` and `src/app/api/dev/` (unused folder, removed) — never
+  imported from production code paths.
+- **`globalThis` for the dev-seed cache, not a plain module variable.**
+  Found while testing Triage interactions: Next.js dev mode reloads server
+  route/action modules per request (Fast Refresh), so a plain `let cached`
+  silently reset on every navigation — every Server Action mutation
+  appeared to "not save" because the very next page load rebuilt the
+  in-memory workbook from the fixtures again. Stashing the promise on
+  `globalThis` (the standard Next-dev-mode singleton workaround, same
+  pattern as the common Prisma-client-in-dev fix) survives module reloads
+  within the same Node process. Doesn't affect production, where a real
+  Postgres/Sheets backend replaces this module entirely.
+- **Revenue-vs-expense gap surfaced by the dev seed.** See "Email
+  pipeline" above — an invoice-notice email was being turned into a
+  phantom expense transaction. Filtered in the dev seed; the underlying
+  pipeline gap is unfixed and flagged there.
+
 ## Environment
 
 - **`node_modules` cannot live directly under this project's path.** The

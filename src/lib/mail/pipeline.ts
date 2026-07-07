@@ -14,6 +14,8 @@ export interface ExtractionTemplate {
   amountLocation: string;
   dateLocation: string;
   vendorLocation: string;
+  /** The resolved vendor name from the first successful (AI) parse, reused directly on repeat senders. */
+  vendor: string | null;
 }
 
 export interface ExtractedField {
@@ -132,7 +134,7 @@ export async function runScanPipeline(
     // Stage 3: known sender with an extraction template — parse locally.
     const template = templateBySender.get(fromLower) ?? templateBySender.get(domain);
     if (template) {
-      const extracted = extractWithTemplate(message);
+      const extracted = extractWithTemplate(message, template);
       kept.push({ message, extracted, stage: "extraction_template" });
       log.push({ messageRef: message.id, sender: message.from, action: "kept", reason: "extraction_template" });
       continue;
@@ -195,6 +197,7 @@ export async function runScanPipeline(
             amountLocation: "body",
             dateLocation: "header",
             vendorLocation: extracted.vendor ? "ai_extracted" : "subject",
+            vendor: extracted.vendor,
           };
           newExtractionTemplates.push(newTemplate);
           templateBySender.set(fromLower, newTemplate);
@@ -208,19 +211,19 @@ export async function runScanPipeline(
 
 /**
  * Local (no-AI) extraction for a message whose sender already has an
- * extraction template. Real implementation would apply the template's
- * field-location hints to the message body; this offline build applies a
- * simple amount-pattern scan sufficient for the fixture set, since no
- * live AI-derived templates exist yet to test richer location hints
- * against (see DECISIONS.md).
+ * extraction template. Vendor comes straight from the template (cached
+ * from the sender's first AI parse — section 6.2 step 4). Amount uses a
+ * simple pattern scan sufficient for the fixture set; a real
+ * implementation would apply the template's other field-location hints
+ * to the message body (see DECISIONS.md).
  */
-function extractWithTemplate(message: MailMessage): ExtractedField {
+function extractWithTemplate(message: MailMessage, template: ExtractionTemplate): ExtractedField {
   const amountMatch = /(?:GBP|£)\s?([\d,]+\.\d{2})/i.exec(message.bodyText);
   const amount = amountMatch?.[1] ? Number(amountMatch[1].replace(/,/g, "")) : null;
   return {
     id: message.id,
     isTransactional: true,
-    vendor: null,
+    vendor: template.vendor,
     amount,
     currency: "GBP",
     date: formatIsoDate(message.date),

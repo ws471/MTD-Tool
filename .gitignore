@@ -21,6 +21,9 @@ coverage/
 # TypeScript incremental build info
 *.tsbuildinfo
 
+# Vite/Vitest transient config transform files
+*.timestamp-*.mjs
+
 # misc
 .DS_Store
 *.pem
