@@ -76,6 +76,27 @@ Sonnet-executed, per user message 2026-07-07).
 
 - (none yet beyond what the brief specifies exactly)
 
+## Export
+
+- **QuickBooks CSV format not independently re-verified this pass.**
+  Section 6.9 requires the format "verified against QuickBooks Sole
+  Trader's current import spec at build time" and separately flags that
+  import path as unstable. Two WebFetch attempts against QuickBooks'
+  published CSV-import documentation both failed on network errors
+  (`ECONNRESET`, timeout). Implemented the standard, well-documented
+  3-column generic bank-transaction CSV shape (Date, Description, Amount;
+  MM/DD/YYYY; negative for money out) as the best-available fallback. This
+  must be re-verified against QuickBooks' live documentation, or a small
+  real test import, before the Export screen's QuickBooks CSV output is
+  relied on for an actual filing — flagging per section 12.6's own format
+  check requirement rather than silently shipping unverified.
+- **Open duplicate group representation.** The brief doesn't name a column
+  for "detected but not yet confirmed/rejected" duplicate candidates.
+  Modelled as dup_group set with dup_primary left empty (distinct from
+  confirmed: dup_primary TRUE/FALSE, and from rejected: both cleared).
+  Export pre-flight's "no open duplicates" check and the Duplicates screen
+  both read this same state.
+
 ## Environment
 
 - **`node_modules` cannot live directly under this project's path.** The
