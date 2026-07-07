@@ -113,4 +113,75 @@ describe("runAccountScan — fixture mailbox (section 13, milestone 5)", () => {
     expect(transaction.amount).toBe("");
     expect(transaction.needs_review).toBe("TRUE");
   });
+
+  it("excludes a revenue-direction notice (invoice sent to a client) rather than filing it as an expense (section 6.7)", async () => {
+    // msg_invoice_orbital_phase2 is dated May 2026 — outside FULL_RANGE (Aug-Sep 2025).
+    const range = { from: new Date(2026, 4, 1), to: new Date(2026, 4, 31) };
+    const result = await runAccountScan(account, "acct1", range, [], fingerprints, templates, ai);
+
+    expect(result.kept.find((k) => k.message.id === "msg_invoice_orbital_phase2")).toBeUndefined();
+    expect(result.log).toContainEqual({
+      messageRef: "msg_invoice_orbital_phase2",
+      sender: "invoicing@productandbrands.com",
+      action: "discarded",
+      reason: "revenue notice, excluded",
+    });
+  });
+
+  it("also excludes a repeat revenue-direction sender via the learned extraction template, without a second AI call", async () => {
+    // First message from this sender: no template yet, goes to AI, learns
+    // a template (direction cached as "revenue"). Uses runScanPipeline
+    // directly with synthetic messages so this test doesn't depend on the
+    // fixture mailbox having a second real invoice-notice email.
+    const senderMessage = (id: string, dateStr: string): import("./types").MailMessage => ({
+      id,
+      from: "invoicing@productandbrands.com",
+      subject: "Invoice sent to Orbital Systems",
+      date: new Date(dateStr),
+      bodyText: "A copy of the invoice for GBP 1500.00 is attached.",
+      attachments: [],
+    });
+
+    const stubAi = {
+      calls: 0,
+      async extractBatch(msgs: Array<{ id: string }>) {
+        this.calls++;
+        return msgs.map((m) => ({
+          id: m.id,
+          isTransactional: true,
+          vendor: "Orbital Systems",
+          amount: 1500,
+          currency: "GBP",
+          date: null,
+          description: "Invoice sent to Orbital Systems",
+          confidence: 0.95,
+          direction: "revenue" as const,
+        }));
+      },
+    };
+
+    const { runScanPipeline } = await import("./pipeline");
+    const localTemplates: ExtractionTemplate[] = [];
+
+    const first = await runScanPipeline([senderMessage("msg_a", "2026-05-16")], [], localTemplates, stubAi);
+    localTemplates.push(...first.newExtractionTemplates);
+    expect(stubAi.calls).toBe(1);
+    expect(first.kept).toHaveLength(0);
+    expect(first.log).toContainEqual({
+      messageRef: "msg_a",
+      sender: "invoicing@productandbrands.com",
+      action: "discarded",
+      reason: "revenue notice, excluded",
+    });
+
+    const second = await runScanPipeline([senderMessage("msg_b", "2026-06-10")], [], localTemplates, stubAi);
+    expect(stubAi.calls).toBe(1); // no second AI call — the cached template's direction filtered it
+    expect(second.kept).toHaveLength(0);
+    expect(second.log).toContainEqual({
+      messageRef: "msg_b",
+      sender: "invoicing@productandbrands.com",
+      action: "discarded",
+      reason: "revenue notice, excluded",
+    });
+  });
 });

@@ -234,18 +234,15 @@ async function seedEmailScans(store: InMemoryWorkbookStore, spreadsheetId: strin
   for (const accountKey of ["productandbrands", "personal"] as const) {
     const account = new FixtureMailAccount(accountKey, FIXTURES_ROOT);
     const result = await runAccountScan(account, `dev_${accountKey}`, range, [], [], [], ai);
-    const candidates = result.kept
-      // Revenue notices (an invoice the user raised) are not expense
-      // transactions — they're covered by the dedicated Revenue flow
-      // (section 6.7, seedRevenue below). The email pipeline itself has
-      // no revenue/expense classifier yet (see DECISIONS.md); the dev
-      // seed filters this one fixture category out so it doesn't leak
-      // into Triage as a phantom £4,250 "supplier".
-      .filter((k) => account.expectations.get(k.message.id)?.category !== "invoice_notice")
-      .map((k) => {
-        const t = buildTransactionFromScanResult(k);
-        return { ...t, source_ref: t.source_ref };
-      });
+    // Revenue-direction results (invoice-sent/payment-received notices) are
+    // already filtered out of result.kept by runScanPipeline itself
+    // (section 6.7 — revenue comes only from invoice PDFs and manual
+    // entry, covered by seedRevenue below, never from scanned email). See
+    // DECISIONS.md "Email pipeline".
+    const candidates = result.kept.map((k) => {
+      const t = buildTransactionFromScanResult(k);
+      return { ...t, source_ref: t.source_ref };
+    });
 
     const existing = await existingSourceRefs(store, spreadsheetId);
     const { toWrite } = dedupeBySourceRef(candidates, existing.map((source_ref) => ({ source_ref })));

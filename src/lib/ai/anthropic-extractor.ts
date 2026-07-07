@@ -33,7 +33,12 @@ export class AnthropicEmailExtractor implements AiEmailExtractor {
         "as the transaction date unless the email body states a different date. If the email is not " +
         "transactional (marketing, social, unrelated correspondence), set isTransactional to false and leave " +
         "the other fields null. If the email is transactional but states no amount (e.g. a freight quote " +
-        "awaiting final pricing), set amount to null but isTransactional to true.",
+        "awaiting final pricing), set amount to null but isTransactional to true. Also classify direction: " +
+        "\"expense\" for money the trader paid out (receipts, purchases, subscriptions, renewals — the default " +
+        "for any ambiguous or non-transactional email), or \"revenue\" for a notice that the trader issued an " +
+        "invoice or received a payment from a client. Revenue-direction emails are excluded downstream and " +
+        "never become a transaction — only mark \"revenue\" when the email is clearly about money owed to or " +
+        "received by the trader, not money they spent.",
       messages: [
         {
           role: "user",
@@ -61,8 +66,19 @@ export class AnthropicEmailExtractor implements AiEmailExtractor {
                     date: { type: ["string", "null"] },
                     description: { type: "string" },
                     confidence: { type: "number" },
+                    direction: { type: "string", enum: ["expense", "revenue"] },
                   },
-                  required: ["id", "isTransactional", "vendor", "amount", "currency", "date", "description", "confidence"],
+                  required: [
+                    "id",
+                    "isTransactional",
+                    "vendor",
+                    "amount",
+                    "currency",
+                    "date",
+                    "description",
+                    "confidence",
+                    "direction",
+                  ],
                   additionalProperties: false,
                 },
               },

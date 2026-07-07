@@ -120,35 +120,48 @@ Sonnet-executed, per user message 2026-07-07).
 
 ## Email pipeline
 
-- **No revenue/expense distinction in the scan pipeline itself.** Found
-  while building the dev-seed UI preview: an "invoice sent" notification
-  email (revenue-side, section 6.7) was being kept by the transactional
-  filter (correctly — it does reference money moving) and then turned into
-  a phantom expense transaction by `buildTransactionFromScanResult`,
-  showing up in Triage as a £4,250 "supplier". The brief scopes email
-  scanning to expenses (section 6.2) and revenue capture to a separate
-  invoice-upload flow (section 6.7), but doesn't specify how a scan should
-  handle a transactional email that is actually about revenue rather than
-  an expense. Filtered out for the dev seed by fixture category; the real
-  pipeline (`src/lib/mail/pipeline.ts`) has no such filter yet — a
-  production build should either have the AI extractor flag
-  revenue-direction emails so the orchestrator routes them to `revenue`
-  instead of `transactions`, or accept that these need manual correction
-  in Triage (mark not_sure, no box). Not fixed in the pipeline itself
-  because the fixture set only exercises this one case and a real fix
-  needs a live-AI-informed design decision, not a guess.
-  - **Held by Will (2026-07-07): explicitly deferred, not an unowned gap.**
-    Flagged to Will as scope creep against sections 6.2/6.7 (email
-    scanning is expense-only by design; revenue comes from invoices and
-    manual entry). Recommendation given: add a `direction` signal to the
-    AI extraction result so the orchestrator in
-    `src/lib/mail/pipeline.ts` can route revenue-direction emails to
-    `revenue` instead of fabricating an expense transaction, rather than
-    leaving them for manual Triage correction. Will held on both the
-    explanation and the recommendation pending his call — **no pipeline
-    code changed**. The dev-seed-level filter in `src/lib/dev/seed.ts`
-    (excluding `invoice_notice` category fixtures) remains a workaround,
-    not a fix, and stays in place until Will decides.
+- **SETTLED (Will, 2026-07-07): revenue-direction email is filtered, never
+  routed to revenue.** Originally found while building the dev-seed UI
+  preview: an "invoice sent" notification email (revenue-side, section
+  6.7) was being kept by the transactional filter (correctly — it does
+  reference money moving) and then turned into a phantom expense
+  transaction by `buildTransactionFromScanResult`, showing up in Triage
+  as a £4,250 "supplier". Flagged to Will as scope creep against sections
+  6.2/6.7. My initial recommendation was to route revenue-direction
+  emails into the `revenue` tab; **Will rejected that** — section 6.7 is
+  deliberate: revenue comes only from invoice PDFs and manual entry,
+  never from scanned email, because a scanned notice is not reliable
+  evidence of income received on cash basis, and a phantom revenue row
+  would inflate the filed figure. Settled call: **filter, don't route.**
+  - **Implementation.** `ExtractedField` and `ExtractionTemplate`
+    (`src/lib/mail/pipeline.ts`) both carry a `direction: "expense" |
+    "revenue"` field. In `runScanPipeline`, any result — from the AI stage
+    or from a cached extraction template — with `direction === "revenue"`
+    is excluded from `kept` and logged with `action: "discarded", reason:
+    "revenue notice, excluded"` (section 9 transparency: there's a record
+    it was seen, just not filed). Nothing is written to the revenue tab
+    from email, ever. A revenue-direction sender still gets an extraction
+    template cached on first AI parse, so repeat notices from the same
+    sender (e.g. our own invoicing address) are filtered cheaply on stage
+    3 without a second AI call, same cost discipline as expense senders.
+  - `src/lib/ai/anthropic-extractor.ts`'s system prompt and structured-
+    output schema updated to require `direction`, defaulting the model's
+    reasoning to "expense" for ambiguous/non-transactional mail and
+    "revenue" only when the email clearly states the trader issued an
+    invoice or received a client payment.
+  - `src/lib/dev/seed.ts`'s `invoice_notice`-category workaround filter
+    removed — the pipeline itself now does the real job, so the seed no
+    longer needs a fixture-category special case.
+  - Regression coverage in `src/lib/mail/scan.test.ts`: the fixture
+    invoice-notice email is asserted excluded with the exact log reason,
+    and a synthetic repeat-sender case asserts the second occurrence is
+    filtered via the cached template with zero additional AI calls.
+  - Persisting `ScanLogEntry` rows to the `scan_log` Postgres table
+    (`src/lib/db/schema.ts`) is real orchestrator wiring for the
+    credentialed phase (milestone 5) — not built yet, since no live
+    orchestrator exists in the offline slice. The pipeline produces the
+    correct log entries now; persisting them is part of picking milestone
+    5 back up.
 
 ## UI
 
@@ -190,10 +203,12 @@ Sonnet-executed, per user message 2026-07-07).
   pattern as the common Prisma-client-in-dev fix) survives module reloads
   within the same Node process. Doesn't affect production, where a real
   Postgres/Sheets backend replaces this module entirely.
-- **Revenue-vs-expense gap surfaced by the dev seed.** See "Email
-  pipeline" above — an invoice-notice email was being turned into a
-  phantom expense transaction. Filtered in the dev seed; the underlying
-  pipeline gap is unfixed and flagged there.
+- **Revenue-vs-expense gap surfaced by the dev seed, since fixed at the
+  pipeline level.** See "Email pipeline" above — an invoice-notice email
+  was being turned into a phantom expense transaction. Originally worked
+  around with a fixture-category filter in the dev seed only; now fixed
+  properly in `runScanPipeline` itself (direction-aware filtering), so
+  the dev-seed workaround was removed rather than left redundant.
 
 ## Environment
 

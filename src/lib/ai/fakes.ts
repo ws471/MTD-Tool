@@ -19,7 +19,13 @@ interface MailFixtureJson {
   id: string;
   bodyText: string;
   category: string;
-  expected: { kept: boolean; isTransactional: boolean; vendor?: string; amount?: number | null };
+  expected: {
+    kept: boolean;
+    isTransactional: boolean;
+    vendor?: string;
+    amount?: number | null;
+    direction?: "expense" | "revenue";
+  };
 }
 
 const BUSINESS_BOX_BY_KEYWORD: Array<{ re: RegExp; box: string }> = [
@@ -111,6 +117,7 @@ export class FixtureAiExtractor implements AiEmailExtractor {
         date: m.date,
         description: m.subject,
         confidence: 0.95,
+        direction: expected?.direction ?? "expense",
       };
     });
   }

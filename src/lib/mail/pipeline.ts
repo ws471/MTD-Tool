@@ -9,6 +9,8 @@ export interface SenderFingerprint {
   isTransactional: IsTransactional;
 }
 
+export type ScanDirection = "expense" | "revenue";
+
 export interface ExtractionTemplate {
   sender: string;
   amountLocation: string;
@@ -16,6 +18,8 @@ export interface ExtractionTemplate {
   vendorLocation: string;
   /** The resolved vendor name from the first successful (AI) parse, reused directly on repeat senders. */
   vendor: string | null;
+  /** Cached from the first successful (AI) parse — see ExtractedField.direction. */
+  direction: ScanDirection;
 }
 
 export interface ExtractedField {
@@ -27,6 +31,16 @@ export interface ExtractedField {
   date: string | null; // ISO
   description: string;
   confidence: number;
+  /**
+   * "expense" (money the trader paid out) or "revenue" (an invoice-sent or
+   * payment-received notice). Section 6.7: revenue is deliberately sourced
+   * only from invoice PDFs and manual entry, never from scanned email — a
+   * notice is not reliable evidence of income received on cash basis.
+   * "revenue"-direction results are filtered out of `kept` by
+   * runScanPipeline below and never become a transaction row (per Will,
+   * 2026-07-07 — see DECISIONS.md "Email pipeline").
+   */
+  direction: ScanDirection;
 }
 
 /**
@@ -135,6 +149,10 @@ export async function runScanPipeline(
     const template = templateBySender.get(fromLower) ?? templateBySender.get(domain);
     if (template) {
       const extracted = extractWithTemplate(message, template);
+      if (extracted.direction === "revenue") {
+        log.push({ messageRef: message.id, sender: message.from, action: "discarded", reason: "revenue notice, excluded" });
+        continue;
+      }
       kept.push({ message, extracted, stage: "extraction_template" });
       log.push({ messageRef: message.id, sender: message.from, action: "kept", reason: "extraction_template" });
       continue;
@@ -185,12 +203,13 @@ export async function runScanPipeline(
           log.push({ messageRef: message.id, sender: message.from, action: "discarded", reason: "ai_not_transactional" });
           continue;
         }
-        kept.push({ message, extracted, stage: "ai" });
-        log.push({ messageRef: message.id, sender: message.from, action: "kept", reason: "ai" });
 
         // A successful parse of a new sender writes an extraction template
         // (section 6.2 step 4) — first-parse fields become the template's
         // field locations, so a repeat message from this sender skips AI.
+        // Learned regardless of direction below: a revenue-notice sender
+        // (e.g. our own invoicing address) should also be cheaply filtered
+        // on repeat, not re-sent to AI every time.
         if (!templateBySender.has(fromLower)) {
           const newTemplate: ExtractionTemplate = {
             sender: fromLower,
@@ -198,10 +217,24 @@ export async function runScanPipeline(
             dateLocation: "header",
             vendorLocation: extracted.vendor ? "ai_extracted" : "subject",
             vendor: extracted.vendor,
+            direction: extracted.direction,
           };
           newExtractionTemplates.push(newTemplate);
           templateBySender.set(fromLower, newTemplate);
         }
+
+        // Revenue-direction results are never kept as expense transactions
+        // (section 6.7 — revenue comes only from invoice PDFs and manual
+        // entry; a scanned notice is not reliable evidence of income
+        // received on cash basis). Logged so there's a record it was seen
+        // (section 9), per Will, 2026-07-07 — see DECISIONS.md.
+        if (extracted.direction === "revenue") {
+          log.push({ messageRef: message.id, sender: message.from, action: "discarded", reason: "revenue notice, excluded" });
+          continue;
+        }
+
+        kept.push({ message, extracted, stage: "ai" });
+        log.push({ messageRef: message.id, sender: message.from, action: "kept", reason: "ai" });
       }
     }
   }
@@ -229,5 +262,6 @@ function extractWithTemplate(message: MailMessage, template: ExtractionTemplate)
     date: formatIsoDate(message.date),
     description: message.subject,
     confidence: 0.9,
+    direction: template.direction,
   };
 }

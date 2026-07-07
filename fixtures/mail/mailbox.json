@@ -415,10 +415,11 @@
     "attachmentFile": "PB-2026-014.pdf",
     "category": "invoice_notice",
     "expected": {
-      "kept": true,
+      "kept": false,
       "isTransactional": true,
       "vendor": "Orbital Systems",
-      "amount": 4250
+      "amount": 4250,
+      "direction": "revenue"
     }
   },
   {
