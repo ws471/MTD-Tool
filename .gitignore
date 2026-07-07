@@ -18,6 +18,9 @@ dist/
 # testing
 coverage/
 
+# TypeScript incremental build info
+*.tsbuildinfo
+
 # misc
 .DS_Store
 *.pem

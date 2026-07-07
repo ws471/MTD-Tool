@@ -691,7 +691,6 @@ async function main() {
 
   await generatePdfs();
 
-  // eslint-disable-next-line no-console
   console.log(
     `Fixtures generated: ${amexLines.length} amex rows, ${barclaycardLines.length} barclaycard rows, ` +
       `${starlingLines.length} starling rows, ${mailbox.length} mail messages.`,

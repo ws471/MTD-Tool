@@ -17,10 +17,16 @@ import {
  * builds an index from the sheet's actual header row rather than assuming
  * the header order in types.ts.
  */
-export function gridToObjects<T extends Record<string, string>>(
-  grid: string[][],
-  headers: readonly (keyof T)[],
-): T[] {
+/**
+ * T is intentionally unconstrained rather than bounded by
+ * `Record<string, string>`: the row types (TransactionRow, RevenueRow, ...)
+ * use string-literal-union fields (e.g. `status: "business" | "personal"`),
+ * and a closed interface like that is not structurally assignable to a
+ * type with a string index signature. The function still only ever reads
+ * and writes plain strings internally — the generic just documents the
+ * caller's intent, matching runtime reality (every workbook cell is text).
+ */
+export function gridToObjects<T>(grid: string[][], headers: readonly (keyof T)[]): T[] {
   if (grid.length === 0) return [];
   const headerRow = grid[0]!;
   const colIndex = new Map<string, number>();
@@ -35,20 +41,17 @@ export function gridToObjects<T extends Record<string, string>>(
   }
 
   return grid.slice(1).map((row) => {
-    const obj = {} as T;
+    const obj: Record<string, string> = {};
     for (const h of headers) {
       const idx = colIndex.get(h as string)!;
-      (obj as Record<string, string>)[h as string] = row[idx] ?? "";
+      obj[h as string] = row[idx] ?? "";
     }
-    return obj;
+    return obj as T;
   });
 }
 
-export function objectToRow<T extends Record<string, string>>(
-  obj: T,
-  headers: readonly (keyof T)[],
-): string[] {
-  return headers.map((h) => obj[h] ?? "");
+export function objectToRow<T>(obj: T, headers: readonly (keyof T)[]): string[] {
+  return headers.map((h) => String(obj[h] ?? ""));
 }
 
 // ---------------------------------------------------------------------------

@@ -145,8 +145,15 @@ export async function runScanPipeline(
   let aiCallCount = 0;
   if (forAi.length > 0) {
     aiCallCount = 1; // one batched call regardless of forAi.length (section 8)
+
+    // Only the network call itself is wrapped for failure-tolerance
+    // (section 8: "if the AI extractor throws, every message ... falls
+    // back to manual with a flag"). Result processing below is pure and
+    // synchronous, so a bug there should surface as a real error, not be
+    // silently absorbed as an "AI failure".
+    let results: Awaited<ReturnType<AiEmailExtractor["extractBatch"]>> | null = null;
     try {
-      const results = await ai.extractBatch(
+      results = await ai.extractBatch(
         forAi.map((m) => ({
           id: m.id,
           from: m.from,
@@ -156,9 +163,17 @@ export async function runScanPipeline(
           date: formatIsoDate(m.date),
         })),
       );
+    } catch {
+      for (const message of forAi) {
+        log.push({ messageRef: message.id, sender: message.from, action: "discarded", reason: "ai_extraction_failed" });
+      }
+    }
+
+    if (results) {
       const byId = new Map(results.map((r) => [r.id, r]));
 
       for (const message of forAi) {
+        const fromLower = message.from.toLowerCase();
         const extracted = byId.get(message.id);
         if (!extracted) {
           log.push({ messageRef: message.id, sender: message.from, action: "discarded", reason: "ai_no_result" });
@@ -184,10 +199,6 @@ export async function runScanPipeline(
           newExtractionTemplates.push(newTemplate);
           templateBySender.set(fromLower, newTemplate);
         }
-      }
-    } catch {
-      for (const message of forAi) {
-        log.push({ messageRef: message.id, sender: message.from, action: "discarded", reason: "ai_extraction_failed" });
       }
     }
   }
