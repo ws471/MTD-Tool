@@ -1,0 +1,16 @@
+{
+  "pairs": [
+    {
+      "description": "Adobe Creative Cloud, Aug 2025",
+      "emailMessageId": "msg_adobe_2025_08",
+      "cardSourceRef": "amex-like.csv:1",
+      "amount": 59
+    },
+    {
+      "description": "Midjourney via PayPal, Aug 2025",
+      "emailMessageId": "msg_midjourney_paypal_2025_08",
+      "cardSourceRef": "amex-like.csv:31",
+      "amount": 23.5
+    }
+  ]
+}

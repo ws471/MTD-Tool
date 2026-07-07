@@ -1,0 +1,466 @@
+[
+  {
+    "id": "msg_anthropic_2025_08",
+    "account": "productandbrands",
+    "from": "billing@anthropic.com",
+    "subject": "Your Claude Pro receipt",
+    "date": "2025-08-22T09:03:00Z",
+    "bodyText": "Thanks for your payment of GBP 18.00 for Claude Pro subscription, billed monthly.",
+    "category": "receipt",
+    "expected": {
+      "kept": true,
+      "isTransactional": true,
+      "vendor": "Anthropic",
+      "amount": 18
+    }
+  },
+  {
+    "id": "msg_anthropic_2025_09",
+    "account": "productandbrands",
+    "from": "billing@anthropic.com",
+    "subject": "Your Claude Pro receipt",
+    "date": "2025-09-22T09:03:00Z",
+    "bodyText": "Thanks for your payment of GBP 18.00 for Claude Pro subscription, billed monthly.",
+    "category": "receipt",
+    "expected": {
+      "kept": true,
+      "isTransactional": true,
+      "vendor": "Anthropic",
+      "amount": 18
+    }
+  },
+  {
+    "id": "msg_anthropic_2025_10",
+    "account": "productandbrands",
+    "from": "billing@anthropic.com",
+    "subject": "Your Claude Pro receipt",
+    "date": "2025-10-22T09:03:00Z",
+    "bodyText": "Thanks for your payment of GBP 18.00 for Claude Pro subscription, billed monthly.",
+    "category": "receipt",
+    "expected": {
+      "kept": true,
+      "isTransactional": true,
+      "vendor": "Anthropic",
+      "amount": 18
+    }
+  },
+  {
+    "id": "msg_adobe_2025_08",
+    "account": "productandbrands",
+    "from": "message@adobe.com",
+    "subject": "Your Creative Cloud receipt",
+    "date": "2025-08-18T14:00:00Z",
+    "bodyText": "Your Creative Cloud All Apps subscription payment of GBP 59.00 was successful.",
+    "category": "receipt",
+    "expected": {
+      "kept": true,
+      "isTransactional": true,
+      "vendor": "Adobe",
+      "amount": 59
+    }
+  },
+  {
+    "id": "msg_midjourney_paypal_2025_08",
+    "account": "productandbrands",
+    "from": "service@paypal.co.uk",
+    "subject": "Receipt for your payment to Midjourney Inc",
+    "date": "2025-08-08T11:20:00Z",
+    "bodyText": "You sent a payment of GBP 23.50 GBP to Midjourney Inc. This transaction will appear as PAYPAL *MIDJOURNEY.",
+    "category": "paypal_receipt",
+    "expected": {
+      "kept": true,
+      "isTransactional": true,
+      "vendor": "Midjourney",
+      "amount": 23.5
+    }
+  },
+  {
+    "id": "msg_midjourney_paypal_2025_09",
+    "account": "productandbrands",
+    "from": "service@paypal.co.uk",
+    "subject": "Receipt for your payment to Midjourney Inc",
+    "date": "2025-09-08T11:20:00Z",
+    "bodyText": "You sent a payment of GBP 23.50 GBP to Midjourney Inc. This transaction will appear as PAYPAL *MIDJOURNEY.",
+    "category": "paypal_receipt",
+    "expected": {
+      "kept": true,
+      "isTransactional": true,
+      "vendor": "Midjourney",
+      "amount": 23.5
+    }
+  },
+  {
+    "id": "msg_amazon_order_204556",
+    "account": "productandbrands",
+    "from": "auto-confirm@amazon.co.uk",
+    "subject": "Your Amazon.co.uk order #204-556 has shipped",
+    "date": "2025-08-05T16:45:00Z",
+    "bodyText": "Order #204-556\n1 x HDMI cable + stand - GBP 37.99\nOrder total: GBP 37.99",
+    "category": "order_confirmation",
+    "expected": {
+      "kept": true,
+      "isTransactional": true,
+      "vendor": "Amazon",
+      "amount": 37.99
+    }
+  },
+  {
+    "id": "msg_amazon_order_204777",
+    "account": "productandbrands",
+    "from": "auto-confirm@amazon.co.uk",
+    "subject": "Your Amazon.co.uk order #204-777 has shipped",
+    "date": "2025-09-14T10:12:00Z",
+    "bodyText": "Order #204-777\n1 x Digital calipers - GBP 21.50\n1 x M3 fastener assortment - GBP 12.80\nOrder total: GBP 34.30",
+    "category": "order_confirmation",
+    "expected": {
+      "kept": true,
+      "isTransactional": true,
+      "vendor": "Amazon",
+      "amount": 34.3
+    }
+  },
+  {
+    "id": "msg_amazon_order_204401",
+    "account": "productandbrands",
+    "from": "auto-confirm@amazon.co.uk",
+    "subject": "Your Amazon.co.uk order #204-401 has shipped",
+    "date": "2025-10-02T08:30:00Z",
+    "bodyText": "Order #204-401\n1 x Lego Technic set - GBP 64.99\nOrder total: GBP 64.99",
+    "category": "order_confirmation",
+    "expected": {
+      "kept": true,
+      "isTransactional": true,
+      "vendor": "Amazon",
+      "amount": 64.99
+    }
+  },
+  {
+    "id": "msg_foshan_freight",
+    "account": "productandbrands",
+    "from": "sales@foshan-homelive.example.com",
+    "subject": "Freight quote for your balustrade sample order",
+    "date": "2025-08-25T07:15:00Z",
+    "bodyText": "Hello, please find attached our freight quotation for your sample order. Final invoice amount will follow once the carrier confirms weight.",
+    "category": "freight_no_amount",
+    "expected": {
+      "kept": true,
+      "isTransactional": true,
+      "vendor": "Foshan Homelive",
+      "amount": null
+    }
+  },
+  {
+    "id": "msg_oshcut_receipt",
+    "account": "productandbrands",
+    "from": "orders@oshcut.com",
+    "subject": "Your OSH Cut order is complete",
+    "date": "2025-08-19T13:00:00Z",
+    "bodyText": "Your parts have shipped. Invoice attached.",
+    "attachmentFile": "oshcut-receipt.pdf",
+    "category": "receipt",
+    "expected": {
+      "kept": true,
+      "isTransactional": true,
+      "vendor": "OSH Cut",
+      "amount": 148.8
+    }
+  },
+  {
+    "id": "msg_marketing1",
+    "account": "productandbrands",
+    "from": "newsletter@screwfix.com",
+    "subject": "This week's workshop deals",
+    "date": "2025-09-10T09:00:00Z",
+    "bodyText": "Unsubscribe at the bottom of this email. View in browser.",
+    "category": "marketing",
+    "expected": {
+      "kept": false,
+      "isTransactional": false,
+      "reason": "marketing"
+    }
+  },
+  {
+    "id": "msg_marketing2",
+    "account": "productandbrands",
+    "from": "news@amazon.co.uk",
+    "subject": "Deals just for you, Will",
+    "date": "2025-09-10T09:00:00Z",
+    "bodyText": "Unsubscribe at the bottom of this email. View in browser.",
+    "category": "marketing",
+    "expected": {
+      "kept": false,
+      "isTransactional": false,
+      "reason": "marketing"
+    }
+  },
+  {
+    "id": "msg_marketing3",
+    "account": "productandbrands",
+    "from": "no-reply@netflix.com",
+    "subject": "New this month on Netflix",
+    "date": "2025-09-10T09:00:00Z",
+    "bodyText": "Unsubscribe at the bottom of this email. View in browser.",
+    "category": "marketing",
+    "expected": {
+      "kept": false,
+      "isTransactional": false,
+      "reason": "marketing"
+    }
+  },
+  {
+    "id": "msg_marketing4",
+    "account": "productandbrands",
+    "from": "hello@spotify.com",
+    "subject": "Your 2025 Wrapped is here",
+    "date": "2025-09-10T09:00:00Z",
+    "bodyText": "Unsubscribe at the bottom of this email. View in browser.",
+    "category": "marketing",
+    "expected": {
+      "kept": false,
+      "isTransactional": false,
+      "reason": "marketing"
+    }
+  },
+  {
+    "id": "msg_marketing5",
+    "account": "productandbrands",
+    "from": "updates@adobe.com",
+    "subject": "New features in Creative Cloud",
+    "date": "2025-09-10T09:00:00Z",
+    "bodyText": "Unsubscribe at the bottom of this email. View in browser.",
+    "category": "marketing",
+    "expected": {
+      "kept": false,
+      "isTransactional": false,
+      "reason": "marketing"
+    }
+  },
+  {
+    "id": "msg_marketing6",
+    "account": "productandbrands",
+    "from": "team@vercel.com",
+    "subject": "Vercel Ship: what's new",
+    "date": "2025-09-10T09:00:00Z",
+    "bodyText": "Unsubscribe at the bottom of this email. View in browser.",
+    "category": "marketing",
+    "expected": {
+      "kept": false,
+      "isTransactional": false,
+      "reason": "marketing"
+    }
+  },
+  {
+    "id": "msg_marketing7",
+    "account": "productandbrands",
+    "from": "newsletter@tesco.com",
+    "subject": "Clubcard prices this week",
+    "date": "2025-09-10T09:00:00Z",
+    "bodyText": "Unsubscribe at the bottom of this email. View in browser.",
+    "category": "marketing",
+    "expected": {
+      "kept": false,
+      "isTransactional": false,
+      "reason": "marketing"
+    }
+  },
+  {
+    "id": "msg_marketing8",
+    "account": "productandbrands",
+    "from": "no-reply@linkedin.com",
+    "subject": "5 people viewed your profile",
+    "date": "2025-09-10T09:00:00Z",
+    "bodyText": "Unsubscribe at the bottom of this email. View in browser.",
+    "category": "marketing",
+    "expected": {
+      "kept": false,
+      "isTransactional": false,
+      "reason": "marketing"
+    }
+  },
+  {
+    "id": "msg_marketing9",
+    "account": "productandbrands",
+    "from": "digest@anthropic.com",
+    "subject": "What we shipped this month",
+    "date": "2025-09-10T09:00:00Z",
+    "bodyText": "Unsubscribe at the bottom of this email. View in browser.",
+    "category": "marketing",
+    "expected": {
+      "kept": false,
+      "isTransactional": false,
+      "reason": "marketing"
+    }
+  },
+  {
+    "id": "msg_marketing10",
+    "account": "productandbrands",
+    "from": "offers@costa.co.uk",
+    "subject": "Free coffee with the app",
+    "date": "2025-09-10T09:00:00Z",
+    "bodyText": "Unsubscribe at the bottom of this email. View in browser.",
+    "category": "marketing",
+    "expected": {
+      "kept": false,
+      "isTransactional": false,
+      "reason": "marketing"
+    }
+  },
+  {
+    "id": "msg_personal_netflix",
+    "account": "personal",
+    "from": "info@account.netflix.com",
+    "subject": "Your Netflix payment confirmation",
+    "date": "2025-08-11T06:00:00Z",
+    "bodyText": "Your payment of GBP 10.99 was successful.",
+    "category": "receipt",
+    "expected": {
+      "kept": true,
+      "isTransactional": true,
+      "vendor": "Netflix",
+      "amount": 10.99
+    }
+  },
+  {
+    "id": "msg_personal_spotify",
+    "account": "personal",
+    "from": "no-reply@spotify.com",
+    "subject": "Receipt from Spotify",
+    "date": "2025-08-14T07:00:00Z",
+    "bodyText": "You were charged GBP 11.99 for your Premium subscription.",
+    "category": "receipt",
+    "expected": {
+      "kept": true,
+      "isTransactional": true,
+      "vendor": "Spotify",
+      "amount": 11.99
+    }
+  },
+  {
+    "id": "msg_personal_marketing1",
+    "account": "personal",
+    "from": "deals@boots.com",
+    "subject": "3 for 2 on selected lines",
+    "date": "2025-09-12T09:00:00Z",
+    "bodyText": "Unsubscribe at the bottom of this email.",
+    "category": "marketing",
+    "expected": {
+      "kept": false,
+      "isTransactional": false,
+      "reason": "marketing"
+    }
+  },
+  {
+    "id": "msg_personal_marketing2",
+    "account": "personal",
+    "from": "hello@waitrose.com",
+    "subject": "This week's recipes",
+    "date": "2025-09-12T09:00:00Z",
+    "bodyText": "Unsubscribe at the bottom of this email.",
+    "category": "marketing",
+    "expected": {
+      "kept": false,
+      "isTransactional": false,
+      "reason": "marketing"
+    }
+  },
+  {
+    "id": "msg_personal_marketing3",
+    "account": "personal",
+    "from": "no-reply@bbc.co.uk",
+    "subject": "Your weekly digest",
+    "date": "2025-09-12T09:00:00Z",
+    "bodyText": "Unsubscribe at the bottom of this email.",
+    "category": "marketing",
+    "expected": {
+      "kept": false,
+      "isTransactional": false,
+      "reason": "marketing"
+    }
+  },
+  {
+    "id": "msg_personal_marketing4",
+    "account": "personal",
+    "from": "news@gumtree.com",
+    "subject": "New listings near you",
+    "date": "2025-09-12T09:00:00Z",
+    "bodyText": "Unsubscribe at the bottom of this email.",
+    "category": "marketing",
+    "expected": {
+      "kept": false,
+      "isTransactional": false,
+      "reason": "marketing"
+    }
+  },
+  {
+    "id": "msg_personal_marketing5",
+    "account": "personal",
+    "from": "updates@strava.com",
+    "subject": "Your friends' activity this week",
+    "date": "2025-09-12T09:00:00Z",
+    "bodyText": "Unsubscribe at the bottom of this email.",
+    "category": "marketing",
+    "expected": {
+      "kept": false,
+      "isTransactional": false,
+      "reason": "marketing"
+    }
+  },
+  {
+    "id": "msg_invoice_orbital_phase2",
+    "account": "productandbrands",
+    "from": "invoicing@productandbrands.com",
+    "subject": "Invoice PB-2026-014 sent to Orbital Systems",
+    "date": "2026-05-16T10:00:00Z",
+    "bodyText": "A copy of invoice PB-2026-014 for GBP 4250.00 is attached.",
+    "attachmentFile": "PB-2026-014.pdf",
+    "category": "invoice_notice",
+    "expected": {
+      "kept": true,
+      "isTransactional": true,
+      "vendor": "Orbital Systems",
+      "amount": 4250
+    }
+  },
+  {
+    "id": "msg_marketing11",
+    "account": "productandbrands",
+    "from": "offers@screwfix.com",
+    "subject": "Trade discount ends Friday",
+    "date": "2025-09-15T09:00:00Z",
+    "bodyText": "Unsubscribe at the bottom of this email.",
+    "category": "marketing",
+    "expected": {
+      "kept": false,
+      "isTransactional": false,
+      "reason": "marketing"
+    }
+  },
+  {
+    "id": "msg_marketing12",
+    "account": "productandbrands",
+    "from": "digest@producthunt.com",
+    "subject": "Today's top launches",
+    "date": "2025-09-15T09:00:00Z",
+    "bodyText": "Unsubscribe at the bottom of this email.",
+    "category": "marketing",
+    "expected": {
+      "kept": false,
+      "isTransactional": false,
+      "reason": "marketing"
+    }
+  },
+  {
+    "id": "msg_marketing13",
+    "account": "personal",
+    "from": "news@money.co.uk",
+    "subject": "Compare switch and save",
+    "date": "2025-09-15T09:00:00Z",
+    "bodyText": "Unsubscribe at the bottom of this email.",
+    "category": "marketing",
+    "expected": {
+      "kept": false,
+      "isTransactional": false,
+      "reason": "marketing"
+    }
+  }
+]

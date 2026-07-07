@@ -1,0 +1,6 @@
+{
+  "totalMessages": 32,
+  "expectedMarketingDiscarded": 18,
+  "expectedTransactionalKept": 14,
+  "expectedZeroMarketingKept": true
+}

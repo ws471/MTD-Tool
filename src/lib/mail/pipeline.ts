@@ -1,0 +1,219 @@
+import type { MailMessage } from "./types";
+import { formatIsoDate } from "@/lib/tax/engine";
+
+export type IsTransactional = "transactional" | "not_transactional" | "unknown";
+
+export interface SenderFingerprint {
+  senderDomainOrAddress: string;
+  vendor?: string;
+  isTransactional: IsTransactional;
+}
+
+export interface ExtractionTemplate {
+  sender: string;
+  amountLocation: string;
+  dateLocation: string;
+  vendorLocation: string;
+}
+
+export interface ExtractedField {
+  id: string;
+  isTransactional: boolean;
+  vendor: string | null;
+  amount: number | null;
+  currency: string;
+  date: string | null; // ISO
+  description: string;
+  confidence: number;
+}
+
+/**
+ * Batched AI email extraction (section 6.2 step 4, section 8: "AI always
+ * batched many items per call"). Real implementation calls the Anthropic
+ * API; the fake used in offline tests returns fixture-driven expected
+ * results with zero network access.
+ */
+export interface AiEmailExtractor {
+  extractBatch(
+    messages: Array<{
+      id: string;
+      from: string;
+      subject: string;
+      bodyText: string;
+      hasAttachment: boolean;
+      /** The message's own date (ISO yyyy-mm-dd), as a fallback when the body doesn't restate it. */
+      date: string;
+    }>,
+  ): Promise<ExtractedField[]>;
+}
+
+export type ScanAction = "kept" | "discarded";
+
+export interface ScanLogEntry {
+  messageRef: string;
+  sender: string;
+  action: ScanAction;
+  reason: string;
+}
+
+export interface ScanResultItem {
+  message: MailMessage;
+  extracted: ExtractedField;
+  /** Which pipeline stage produced the result, cheapest first (section 6.2). */
+  stage: "sender_fingerprint_known" | "extraction_template" | "ai";
+}
+
+export interface ScanOutcome {
+  kept: ScanResultItem[];
+  log: ScanLogEntry[];
+  newExtractionTemplates: ExtractionTemplate[];
+  aiCallCount: number;
+}
+
+/**
+ * Cheap heuristic bulk-mail detector (section 6.2 step 2): discards
+ * obvious marketing/newsletter/social traffic before any AI call. Not
+ * exhaustive by design — it only needs to catch the clear cases; anything
+ * ambiguous falls through to the AI stage.
+ */
+export function isLikelyMarketing(message: MailMessage): boolean {
+  const text = `${message.subject}\n${message.bodyText}`.toLowerCase();
+  if (/unsubscribe|view (this|in browser)/i.test(text)) return true;
+
+  const localPart = (message.from.split("@")[0] ?? "").toLowerCase();
+  return /^(newsletter|no-?reply|updates?|digest|hello|offers?|news|deals|marketing|promo)/.test(
+    localPart,
+  );
+}
+
+function domainOf(address: string): string {
+  return address.split("@")[1]?.toLowerCase() ?? address.toLowerCase();
+}
+
+/**
+ * Runs the four-stage pipeline (section 6.2) over one batch of messages
+ * (a single month for one account, per the scan mechanics). Never lets
+ * one message's AI failure abort the batch (section 8): if the AI
+ * extractor throws, every message that reached that stage is logged as
+ * discarded with reason "ai_extraction_failed" rather than kept with
+ * fabricated data.
+ */
+export async function runScanPipeline(
+  messages: MailMessage[],
+  fingerprints: SenderFingerprint[],
+  templates: ExtractionTemplate[],
+  ai: AiEmailExtractor,
+): Promise<ScanOutcome> {
+  const fingerprintByAddr = new Map(fingerprints.map((f) => [f.senderDomainOrAddress.toLowerCase(), f]));
+  const templateBySender = new Map(templates.map((t) => [t.sender.toLowerCase(), t]));
+
+  const kept: ScanResultItem[] = [];
+  const log: ScanLogEntry[] = [];
+  const newExtractionTemplates: ExtractionTemplate[] = [];
+  const forAi: MailMessage[] = [];
+
+  for (const message of messages) {
+    const fromLower = message.from.toLowerCase();
+    const domain = domainOf(message.from);
+
+    // Stage 1: known non-transactional sender — skip without AI.
+    const fp = fingerprintByAddr.get(fromLower) ?? fingerprintByAddr.get(domain);
+    if (fp && fp.isTransactional === "not_transactional") {
+      log.push({ messageRef: message.id, sender: message.from, action: "discarded", reason: "known_non_transactional_sender" });
+      continue;
+    }
+
+    // Stage 2: cheap bulk-mail heuristics.
+    if (isLikelyMarketing(message)) {
+      log.push({ messageRef: message.id, sender: message.from, action: "discarded", reason: "marketing" });
+      continue;
+    }
+
+    // Stage 3: known sender with an extraction template — parse locally.
+    const template = templateBySender.get(fromLower) ?? templateBySender.get(domain);
+    if (template) {
+      const extracted = extractWithTemplate(message);
+      kept.push({ message, extracted, stage: "extraction_template" });
+      log.push({ messageRef: message.id, sender: message.from, action: "kept", reason: "extraction_template" });
+      continue;
+    }
+
+    // Stage 4: unresolved — batch to AI.
+    forAi.push(message);
+  }
+
+  let aiCallCount = 0;
+  if (forAi.length > 0) {
+    aiCallCount = 1; // one batched call regardless of forAi.length (section 8)
+    try {
+      const results = await ai.extractBatch(
+        forAi.map((m) => ({
+          id: m.id,
+          from: m.from,
+          subject: m.subject,
+          bodyText: m.bodyText,
+          hasAttachment: m.attachments.length > 0,
+          date: formatIsoDate(m.date),
+        })),
+      );
+      const byId = new Map(results.map((r) => [r.id, r]));
+
+      for (const message of forAi) {
+        const extracted = byId.get(message.id);
+        if (!extracted) {
+          log.push({ messageRef: message.id, sender: message.from, action: "discarded", reason: "ai_no_result" });
+          continue;
+        }
+        if (!extracted.isTransactional) {
+          log.push({ messageRef: message.id, sender: message.from, action: "discarded", reason: "ai_not_transactional" });
+          continue;
+        }
+        kept.push({ message, extracted, stage: "ai" });
+        log.push({ messageRef: message.id, sender: message.from, action: "kept", reason: "ai" });
+
+        // A successful parse of a new sender writes an extraction template
+        // (section 6.2 step 4) — first-parse fields become the template's
+        // field locations, so a repeat message from this sender skips AI.
+        if (!templateBySender.has(fromLower)) {
+          const newTemplate: ExtractionTemplate = {
+            sender: fromLower,
+            amountLocation: "body",
+            dateLocation: "header",
+            vendorLocation: extracted.vendor ? "ai_extracted" : "subject",
+          };
+          newExtractionTemplates.push(newTemplate);
+          templateBySender.set(fromLower, newTemplate);
+        }
+      }
+    } catch {
+      for (const message of forAi) {
+        log.push({ messageRef: message.id, sender: message.from, action: "discarded", reason: "ai_extraction_failed" });
+      }
+    }
+  }
+
+  return { kept, log, newExtractionTemplates, aiCallCount };
+}
+
+/**
+ * Local (no-AI) extraction for a message whose sender already has an
+ * extraction template. Real implementation would apply the template's
+ * field-location hints to the message body; this offline build applies a
+ * simple amount-pattern scan sufficient for the fixture set, since no
+ * live AI-derived templates exist yet to test richer location hints
+ * against (see DECISIONS.md).
+ */
+function extractWithTemplate(message: MailMessage): ExtractedField {
+  const amountMatch = /(?:GBP|£)\s?([\d,]+\.\d{2})/i.exec(message.bodyText);
+  const amount = amountMatch?.[1] ? Number(amountMatch[1].replace(/,/g, "")) : null;
+  return {
+    id: message.id,
+    isTransactional: true,
+    vendor: null,
+    amount,
+    currency: "GBP",
+    date: formatIsoDate(message.date),
+    description: message.subject,
+    confidence: 0.9,
+  };
+}

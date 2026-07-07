@@ -1,0 +1,1408 @@
+{
+  "amex-like.csv": {
+    "signConvention": "debits_positive",
+    "rows": [
+      {
+        "source_ref": "amex-like.csv:1",
+        "date": "2025-08-18",
+        "vendor_contains": "ADOBE SYSTEMS",
+        "amount": 59,
+        "expectedPersonal": false,
+        "excluded": false
+      },
+      {
+        "source_ref": "amex-like.csv:2",
+        "date": "2025-09-18",
+        "vendor_contains": "ADOBE SYSTEMS",
+        "amount": 59,
+        "expectedPersonal": false,
+        "excluded": false
+      },
+      {
+        "source_ref": "amex-like.csv:3",
+        "date": "2025-10-18",
+        "vendor_contains": "ADOBE SYSTEMS",
+        "amount": 59,
+        "expectedPersonal": false,
+        "excluded": false
+      },
+      {
+        "source_ref": "amex-like.csv:4",
+        "date": "2025-11-18",
+        "vendor_contains": "ADOBE SYSTEMS",
+        "amount": 59,
+        "expectedPersonal": false,
+        "excluded": false
+      },
+      {
+        "source_ref": "amex-like.csv:5",
+        "date": "2025-12-18",
+        "vendor_contains": "ADOBE SYSTEMS",
+        "amount": 59,
+        "expectedPersonal": false,
+        "excluded": false
+      },
+      {
+        "source_ref": "amex-like.csv:6",
+        "date": "2026-01-18",
+        "vendor_contains": "ADOBE SYSTEMS",
+        "amount": 59,
+        "expectedPersonal": false,
+        "excluded": false
+      },
+      {
+        "source_ref": "amex-like.csv:7",
+        "date": "2026-05-18",
+        "vendor_contains": "ADOBE SYSTEMS",
+        "amount": 59,
+        "expectedPersonal": false,
+        "excluded": false
+      },
+      {
+        "source_ref": "amex-like.csv:8",
+        "date": "2026-06-18",
+        "vendor_contains": "ADOBE SYSTEMS",
+        "amount": 59,
+        "expectedPersonal": false,
+        "excluded": false
+      },
+      {
+        "source_ref": "amex-like.csv:9",
+        "date": "2025-08-22",
+        "vendor_contains": "CLAUDE.AI SUBSCRIPTION",
+        "amount": 18,
+        "expectedPersonal": false,
+        "excluded": false
+      },
+      {
+        "source_ref": "amex-like.csv:10",
+        "date": "2025-09-22",
+        "vendor_contains": "CLAUDE.AI SUBSCRIPTION",
+        "amount": 18,
+        "expectedPersonal": false,
+        "excluded": false
+      },
+      {
+        "source_ref": "amex-like.csv:11",
+        "date": "2025-10-22",
+        "vendor_contains": "CLAUDE.AI SUBSCRIPTION",
+        "amount": 18,
+        "expectedPersonal": false,
+        "excluded": false
+      },
+      {
+        "source_ref": "amex-like.csv:12",
+        "date": "2025-11-22",
+        "vendor_contains": "CLAUDE.AI SUBSCRIPTION",
+        "amount": 18,
+        "expectedPersonal": false,
+        "excluded": false
+      },
+      {
+        "source_ref": "amex-like.csv:13",
+        "date": "2025-12-22",
+        "vendor_contains": "CLAUDE.AI SUBSCRIPTION",
+        "amount": 18,
+        "expectedPersonal": false,
+        "excluded": false
+      },
+      {
+        "source_ref": "amex-like.csv:14",
+        "date": "2026-01-22",
+        "vendor_contains": "CLAUDE.AI SUBSCRIPTION",
+        "amount": 18,
+        "expectedPersonal": false,
+        "excluded": false
+      },
+      {
+        "source_ref": "amex-like.csv:15",
+        "date": "2026-05-22",
+        "vendor_contains": "CLAUDE.AI SUBSCRIPTION",
+        "amount": 18,
+        "expectedPersonal": false,
+        "excluded": false
+      },
+      {
+        "source_ref": "amex-like.csv:16",
+        "date": "2026-06-22",
+        "vendor_contains": "CLAUDE.AI SUBSCRIPTION",
+        "amount": 18,
+        "expectedPersonal": false,
+        "excluded": false
+      },
+      {
+        "source_ref": "amex-like.csv:17",
+        "date": "2025-08-27",
+        "vendor_contains": "VERCEL INC",
+        "amount": 16,
+        "expectedPersonal": false,
+        "excluded": false
+      },
+      {
+        "source_ref": "amex-like.csv:18",
+        "date": "2025-09-27",
+        "vendor_contains": "VERCEL INC",
+        "amount": 16,
+        "expectedPersonal": false,
+        "excluded": false
+      },
+      {
+        "source_ref": "amex-like.csv:19",
+        "date": "2025-10-27",
+        "vendor_contains": "VERCEL INC",
+        "amount": 16,
+        "expectedPersonal": false,
+        "excluded": false
+      },
+      {
+        "source_ref": "amex-like.csv:20",
+        "date": "2025-11-27",
+        "vendor_contains": "VERCEL INC",
+        "amount": 16,
+        "expectedPersonal": false,
+        "excluded": false
+      },
+      {
+        "source_ref": "amex-like.csv:21",
+        "date": "2025-12-27",
+        "vendor_contains": "VERCEL INC",
+        "amount": 16,
+        "expectedPersonal": false,
+        "excluded": false
+      },
+      {
+        "source_ref": "amex-like.csv:22",
+        "date": "2026-01-27",
+        "vendor_contains": "VERCEL INC",
+        "amount": 16,
+        "expectedPersonal": false,
+        "excluded": false
+      },
+      {
+        "source_ref": "amex-like.csv:23",
+        "date": "2026-05-27",
+        "vendor_contains": "VERCEL INC",
+        "amount": 16,
+        "expectedPersonal": false,
+        "excluded": false
+      },
+      {
+        "source_ref": "amex-like.csv:24",
+        "date": "2026-06-27",
+        "vendor_contains": "VERCEL INC",
+        "amount": 16,
+        "expectedPersonal": false,
+        "excluded": false
+      },
+      {
+        "source_ref": "amex-like.csv:25",
+        "date": "2025-08-05",
+        "vendor_contains": "AMAZON.CO.UK",
+        "amount": 37.99,
+        "expectedPersonal": false,
+        "excluded": false
+      },
+      {
+        "source_ref": "amex-like.csv:26",
+        "date": "2025-09-14",
+        "vendor_contains": "AMAZON.CO.UK",
+        "amount": 34.3,
+        "expectedPersonal": false,
+        "excluded": false
+      },
+      {
+        "source_ref": "amex-like.csv:27",
+        "date": "2025-10-02",
+        "vendor_contains": "AMAZON.CO.UK",
+        "amount": 64.99,
+        "expectedPersonal": true,
+        "excluded": false
+      },
+      {
+        "source_ref": "amex-like.csv:28",
+        "date": "2025-08-19",
+        "vendor_contains": "OSH CUT LLC",
+        "amount": 148.8,
+        "expectedPersonal": false,
+        "excluded": false
+      },
+      {
+        "source_ref": "amex-like.csv:29",
+        "date": "2025-09-03",
+        "vendor_contains": "SHELL NOVA GORICA",
+        "amount": 71.4,
+        "expectedPersonal": false,
+        "excluded": false
+      },
+      {
+        "source_ref": "amex-like.csv:30",
+        "date": "2025-11-06",
+        "vendor_contains": "SHELL SERVICE STATION",
+        "amount": 58.2,
+        "expectedPersonal": false,
+        "excluded": false
+      },
+      {
+        "source_ref": "amex-like.csv:31",
+        "date": "2025-08-08",
+        "vendor_contains": "PAYPAL *MIDJOURNEY",
+        "amount": 23.5,
+        "expectedPersonal": false,
+        "excluded": false
+      },
+      {
+        "source_ref": "amex-like.csv:32",
+        "date": "2025-09-08",
+        "vendor_contains": "PAYPAL *MIDJOURNEY",
+        "amount": 23.5,
+        "expectedPersonal": false,
+        "excluded": false
+      },
+      {
+        "source_ref": "amex-like.csv:33",
+        "date": "2025-10-08",
+        "vendor_contains": "PAYPAL *MIDJOURNEY",
+        "amount": 23.5,
+        "expectedPersonal": false,
+        "excluded": false
+      },
+      {
+        "source_ref": "amex-like.csv:34",
+        "date": "2025-08-25",
+        "vendor_contains": "FOSHAN HOMELIVE",
+        "amount": 186,
+        "expectedPersonal": false,
+        "excluded": false
+      },
+      {
+        "source_ref": "amex-like.csv:35",
+        "date": "2025-12-11",
+        "vendor_contains": "AMAZON.CO.UK",
+        "amount": 12.8,
+        "expectedPersonal": false,
+        "excluded": false
+      },
+      {
+        "source_ref": "amex-like.csv:36",
+        "date": "2026-01-15",
+        "vendor_contains": "AMAZON PRIME MEMBERSHIP",
+        "amount": 8.99,
+        "expectedPersonal": true,
+        "excluded": false
+      },
+      {
+        "source_ref": "amex-like.csv:37",
+        "date": "2025-11-20",
+        "vendor_contains": "SCREWFIX DIRECT",
+        "amount": 42.1,
+        "expectedPersonal": false,
+        "excluded": false
+      },
+      {
+        "source_ref": "amex-like.csv:38",
+        "date": "2025-12-19",
+        "vendor_contains": "SCREWFIX DIRECT",
+        "amount": 67.35,
+        "expectedPersonal": false,
+        "excluded": false
+      },
+      {
+        "source_ref": "amex-like.csv:39",
+        "date": "2026-01-09",
+        "vendor_contains": "TESCO STORES",
+        "amount": 41.6,
+        "expectedPersonal": true,
+        "excluded": false
+      },
+      {
+        "source_ref": "amex-like.csv:40",
+        "date": "2025-08-30",
+        "vendor_contains": "NETFLIX.COM",
+        "amount": 10.99,
+        "expectedPersonal": false,
+        "excluded": false
+      },
+      {
+        "source_ref": "amex-like.csv:41",
+        "date": "2025-09-30",
+        "vendor_contains": "NETFLIX.COM",
+        "amount": 10.99,
+        "expectedPersonal": false,
+        "excluded": false
+      },
+      {
+        "source_ref": "amex-like.csv:42",
+        "date": "2025-10-30",
+        "vendor_contains": "NETFLIX.COM",
+        "amount": 10.99,
+        "expectedPersonal": false,
+        "excluded": false
+      },
+      {
+        "source_ref": "amex-like.csv:43",
+        "date": "2025-11-30",
+        "vendor_contains": "NETFLIX.COM",
+        "amount": 10.99,
+        "expectedPersonal": false,
+        "excluded": false
+      },
+      {
+        "source_ref": "amex-like.csv:44",
+        "date": "2025-12-30",
+        "vendor_contains": "NETFLIX.COM",
+        "amount": 10.99,
+        "expectedPersonal": false,
+        "excluded": false
+      },
+      {
+        "source_ref": "amex-like.csv:45",
+        "date": "2026-01-30",
+        "vendor_contains": "NETFLIX.COM",
+        "amount": 10.99,
+        "expectedPersonal": false,
+        "excluded": false
+      },
+      {
+        "source_ref": "amex-like.csv:46",
+        "date": "2026-05-30",
+        "vendor_contains": "NETFLIX.COM",
+        "amount": 10.99,
+        "expectedPersonal": false,
+        "excluded": false
+      },
+      {
+        "source_ref": "amex-like.csv:47",
+        "date": "2026-06-30",
+        "vendor_contains": "NETFLIX.COM",
+        "amount": 10.99,
+        "expectedPersonal": false,
+        "excluded": false
+      },
+      {
+        "source_ref": "amex-like.csv:48",
+        "date": "2026-05-13",
+        "vendor_contains": "AMAZON PRIME MEMBERSHIP",
+        "amount": 8.99,
+        "expectedPersonal": false,
+        "excluded": false
+      },
+      {
+        "source_ref": "amex-like.csv:49",
+        "date": "2026-06-13",
+        "vendor_contains": "AMAZON PRIME MEMBERSHIP",
+        "amount": 8.99,
+        "expectedPersonal": false,
+        "excluded": false
+      },
+      {
+        "source_ref": "amex-like.csv:50",
+        "date": "2025-08-28",
+        "vendor_contains": "M AND S FOOD",
+        "amount": 18.4,
+        "expectedPersonal": true,
+        "excluded": false
+      },
+      {
+        "source_ref": "amex-like.csv:51",
+        "date": "2025-09-28",
+        "vendor_contains": "M AND S FOOD",
+        "amount": 22.1,
+        "expectedPersonal": true,
+        "excluded": false
+      },
+      {
+        "source_ref": "amex-like.csv:52",
+        "date": "2025-10-28",
+        "vendor_contains": "M AND S FOOD",
+        "amount": 15.75,
+        "expectedPersonal": true,
+        "excluded": false
+      },
+      {
+        "source_ref": "amex-like.csv:53",
+        "date": "2025-08-16",
+        "vendor_contains": "TRAINLINE.COM",
+        "amount": 64.5,
+        "expectedPersonal": false,
+        "excluded": false
+      },
+      {
+        "source_ref": "amex-like.csv:54",
+        "date": "2025-10-16",
+        "vendor_contains": "TRAINLINE.COM",
+        "amount": 58.2,
+        "expectedPersonal": false,
+        "excluded": false
+      },
+      {
+        "source_ref": "amex-like.csv:55",
+        "date": "2025-12-16",
+        "vendor_contains": "TRAINLINE.COM",
+        "amount": 71,
+        "expectedPersonal": false,
+        "excluded": false
+      },
+      {
+        "source_ref": "amex-like.csv:56",
+        "date": "2025-09-24",
+        "vendor_contains": "OSH CUT LLC",
+        "amount": 55.6,
+        "expectedPersonal": false,
+        "excluded": false
+      },
+      {
+        "source_ref": "amex-like.csv:57",
+        "date": "2025-11-24",
+        "vendor_contains": "OSH CUT LLC",
+        "amount": 118.9,
+        "expectedPersonal": false,
+        "excluded": false
+      },
+      {
+        "source_ref": "amex-like.csv:58",
+        "date": "2026-01-24",
+        "vendor_contains": "OSH CUT LLC",
+        "amount": 44.2,
+        "expectedPersonal": false,
+        "excluded": false
+      },
+      {
+        "source_ref": "amex-like.csv:59",
+        "date": "2025-08-06",
+        "vendor_contains": "WWW.RS-ONLINE.COM",
+        "amount": 33.6,
+        "expectedPersonal": false,
+        "excluded": false
+      },
+      {
+        "source_ref": "amex-like.csv:60",
+        "date": "2025-10-06",
+        "vendor_contains": "WWW.RS-ONLINE.COM",
+        "amount": 27.1,
+        "expectedPersonal": false,
+        "excluded": false
+      },
+      {
+        "source_ref": "amex-like.csv:61",
+        "date": "2025-12-06",
+        "vendor_contains": "WWW.RS-ONLINE.COM",
+        "amount": 41.85,
+        "expectedPersonal": false,
+        "excluded": false
+      }
+    ]
+  },
+  "barclaycard-like.csv": {
+    "signConvention": "debits_positive",
+    "rows": [
+      {
+        "source_ref": "barclaycard-like.csv:1",
+        "date": "2025-09-11",
+        "vendor_contains": "OSH CUT",
+        "amount": 96.2,
+        "expectedPersonal": false,
+        "excluded": false
+      },
+      {
+        "source_ref": "barclaycard-like.csv:2",
+        "date": "2025-10-11",
+        "vendor_contains": "OSH CUT",
+        "amount": 96.2,
+        "expectedPersonal": false,
+        "excluded": false
+      },
+      {
+        "source_ref": "barclaycard-like.csv:3",
+        "date": "2025-08-14",
+        "vendor_contains": "SCREWFIX",
+        "amount": 12.4,
+        "expectedPersonal": false,
+        "excluded": false
+      },
+      {
+        "source_ref": "barclaycard-like.csv:4",
+        "date": "2025-09-21",
+        "vendor_contains": "AMAZON UK MARKETPLACE",
+        "amount": 21.5,
+        "expectedPersonal": false,
+        "excluded": false
+      },
+      {
+        "source_ref": "barclaycard-like.csv:5",
+        "date": "2025-08-30",
+        "vendor_contains": "SAINSBURYS S/MKT",
+        "amount": 54.12,
+        "expectedPersonal": true,
+        "excluded": false
+      },
+      {
+        "source_ref": "barclaycard-like.csv:6",
+        "date": "2025-09-30",
+        "vendor_contains": "SAINSBURYS S/MKT",
+        "amount": 61.03,
+        "expectedPersonal": true,
+        "excluded": false
+      },
+      {
+        "source_ref": "barclaycard-like.csv:7",
+        "date": "2025-10-30",
+        "vendor_contains": "SAINSBURYS S/MKT",
+        "amount": 48.9,
+        "expectedPersonal": true,
+        "excluded": false
+      },
+      {
+        "source_ref": "barclaycard-like.csv:8",
+        "date": "2025-08-02",
+        "vendor_contains": "SPOTIFY",
+        "amount": 11.99,
+        "expectedPersonal": true,
+        "excluded": false
+      },
+      {
+        "source_ref": "barclaycard-like.csv:9",
+        "date": "2025-09-02",
+        "vendor_contains": "SPOTIFY",
+        "amount": 11.99,
+        "expectedPersonal": true,
+        "excluded": false
+      },
+      {
+        "source_ref": "barclaycard-like.csv:10",
+        "date": "2025-10-02",
+        "vendor_contains": "SPOTIFY",
+        "amount": 11.99,
+        "expectedPersonal": true,
+        "excluded": false
+      },
+      {
+        "source_ref": "barclaycard-like.csv:11",
+        "date": "2025-11-02",
+        "vendor_contains": "SPOTIFY",
+        "amount": 11.99,
+        "expectedPersonal": true,
+        "excluded": false
+      },
+      {
+        "source_ref": "barclaycard-like.csv:12",
+        "date": "2025-08-17",
+        "vendor_contains": "COSTA COFFEE",
+        "amount": 4.65,
+        "expectedPersonal": true,
+        "excluded": false
+      },
+      {
+        "source_ref": "barclaycard-like.csv:13",
+        "date": "2025-09-05",
+        "vendor_contains": "COSTA COFFEE",
+        "amount": 3.85,
+        "expectedPersonal": true,
+        "excluded": false
+      },
+      {
+        "source_ref": "barclaycard-like.csv:14",
+        "date": "2025-08-21",
+        "vendor_contains": "TFL TRAVEL CHARGE",
+        "amount": 8.9,
+        "expectedPersonal": true,
+        "excluded": false
+      },
+      {
+        "source_ref": "barclaycard-like.csv:15",
+        "date": "2025-09-21",
+        "vendor_contains": "TFL TRAVEL CHARGE",
+        "amount": 6.6,
+        "expectedPersonal": true,
+        "excluded": false
+      },
+      {
+        "source_ref": "barclaycard-like.csv:16",
+        "date": "2025-10-21",
+        "vendor_contains": "TFL TRAVEL CHARGE",
+        "amount": 7.4,
+        "expectedPersonal": true,
+        "excluded": false
+      },
+      {
+        "source_ref": "barclaycard-like.csv:17",
+        "date": "2025-11-18",
+        "vendor_contains": "SHELL",
+        "amount": 66.5,
+        "expectedPersonal": false,
+        "excluded": false
+      },
+      {
+        "source_ref": "barclaycard-like.csv:18",
+        "date": "2025-12-02",
+        "vendor_contains": "PENDING AUTH - CARD VERIFICATION",
+        "amount": null,
+        "expectedPersonal": false,
+        "excluded": false
+      },
+      {
+        "source_ref": "barclaycard-like.csv:19",
+        "date": "2025-10-14",
+        "vendor_contains": "OSH CUT",
+        "amount": 210,
+        "expectedPersonal": false,
+        "excluded": false
+      },
+      {
+        "source_ref": "barclaycard-like.csv:20",
+        "date": "2025-11-14",
+        "vendor_contains": "OSH CUT",
+        "amount": 88.4,
+        "expectedPersonal": false,
+        "excluded": false
+      },
+      {
+        "source_ref": "barclaycard-like.csv:21",
+        "date": "2026-01-06",
+        "vendor_contains": "AMAZON UK MARKETPLACE",
+        "amount": 15.25,
+        "expectedPersonal": true,
+        "excluded": false
+      },
+      {
+        "source_ref": "barclaycard-like.csv:22",
+        "date": "2026-02-11",
+        "vendor_contains": "SCREWFIX",
+        "amount": 29.99,
+        "expectedPersonal": false,
+        "excluded": false
+      },
+      {
+        "source_ref": "barclaycard-like.csv:23",
+        "date": "2025-08-23",
+        "vendor_contains": "AMAZON PRIME VIDEO",
+        "amount": 5.99,
+        "expectedPersonal": false,
+        "excluded": false
+      },
+      {
+        "source_ref": "barclaycard-like.csv:24",
+        "date": "2025-09-23",
+        "vendor_contains": "AMAZON PRIME VIDEO",
+        "amount": 5.99,
+        "expectedPersonal": false,
+        "excluded": false
+      },
+      {
+        "source_ref": "barclaycard-like.csv:25",
+        "date": "2025-10-23",
+        "vendor_contains": "AMAZON PRIME VIDEO",
+        "amount": 5.99,
+        "expectedPersonal": false,
+        "excluded": false
+      },
+      {
+        "source_ref": "barclaycard-like.csv:26",
+        "date": "2025-11-23",
+        "vendor_contains": "AMAZON PRIME VIDEO",
+        "amount": 5.99,
+        "expectedPersonal": false,
+        "excluded": false
+      },
+      {
+        "source_ref": "barclaycard-like.csv:27",
+        "date": "2025-12-23",
+        "vendor_contains": "AMAZON PRIME VIDEO",
+        "amount": 5.99,
+        "expectedPersonal": false,
+        "excluded": false
+      },
+      {
+        "source_ref": "barclaycard-like.csv:28",
+        "date": "2026-01-23",
+        "vendor_contains": "AMAZON PRIME VIDEO",
+        "amount": 5.99,
+        "expectedPersonal": false,
+        "excluded": false
+      },
+      {
+        "source_ref": "barclaycard-like.csv:29",
+        "date": "2025-08-28",
+        "vendor_contains": "BOOTS PHARMACY",
+        "amount": 11.4,
+        "expectedPersonal": true,
+        "excluded": false
+      },
+      {
+        "source_ref": "barclaycard-like.csv:30",
+        "date": "2025-09-28",
+        "vendor_contains": "BOOTS PHARMACY",
+        "amount": 8.6,
+        "expectedPersonal": true,
+        "excluded": false
+      },
+      {
+        "source_ref": "barclaycard-like.csv:31",
+        "date": "2025-08-09",
+        "vendor_contains": "WAITROSE",
+        "amount": 44.3,
+        "expectedPersonal": true,
+        "excluded": false
+      },
+      {
+        "source_ref": "barclaycard-like.csv:32",
+        "date": "2025-09-09",
+        "vendor_contains": "WAITROSE",
+        "amount": 51.9,
+        "expectedPersonal": true,
+        "excluded": false
+      },
+      {
+        "source_ref": "barclaycard-like.csv:33",
+        "date": "2025-10-09",
+        "vendor_contains": "WAITROSE",
+        "amount": 38.15,
+        "expectedPersonal": true,
+        "excluded": false
+      },
+      {
+        "source_ref": "barclaycard-like.csv:34",
+        "date": "2025-11-09",
+        "vendor_contains": "WAITROSE",
+        "amount": 47.6,
+        "expectedPersonal": true,
+        "excluded": false
+      },
+      {
+        "source_ref": "barclaycard-like.csv:35",
+        "date": "2025-08-24",
+        "vendor_contains": "SCREWFIX",
+        "amount": 19.8,
+        "expectedPersonal": false,
+        "excluded": false
+      },
+      {
+        "source_ref": "barclaycard-like.csv:36",
+        "date": "2025-09-24",
+        "vendor_contains": "SCREWFIX",
+        "amount": 33.2,
+        "expectedPersonal": false,
+        "excluded": false
+      },
+      {
+        "source_ref": "barclaycard-like.csv:37",
+        "date": "2025-10-24",
+        "vendor_contains": "SCREWFIX",
+        "amount": 27.5,
+        "expectedPersonal": false,
+        "excluded": false
+      },
+      {
+        "source_ref": "barclaycard-like.csv:38",
+        "date": "2025-08-19",
+        "vendor_contains": "COSTA COFFEE",
+        "amount": 4.2,
+        "expectedPersonal": false,
+        "excluded": false
+      },
+      {
+        "source_ref": "barclaycard-like.csv:39",
+        "date": "2025-09-19",
+        "vendor_contains": "COSTA COFFEE",
+        "amount": 4.2,
+        "expectedPersonal": false,
+        "excluded": false
+      },
+      {
+        "source_ref": "barclaycard-like.csv:40",
+        "date": "2025-10-19",
+        "vendor_contains": "COSTA COFFEE",
+        "amount": 4.2,
+        "expectedPersonal": false,
+        "excluded": false
+      },
+      {
+        "source_ref": "barclaycard-like.csv:41",
+        "date": "2025-11-19",
+        "vendor_contains": "COSTA COFFEE",
+        "amount": 4.2,
+        "expectedPersonal": false,
+        "excluded": false
+      },
+      {
+        "source_ref": "barclaycard-like.csv:42",
+        "date": "2025-12-19",
+        "vendor_contains": "COSTA COFFEE",
+        "amount": 4.2,
+        "expectedPersonal": false,
+        "excluded": false
+      },
+      {
+        "source_ref": "barclaycard-like.csv:43",
+        "date": "2026-01-19",
+        "vendor_contains": "COSTA COFFEE",
+        "amount": 4.2,
+        "expectedPersonal": false,
+        "excluded": false
+      },
+      {
+        "source_ref": "barclaycard-like.csv:44",
+        "date": "2025-08-26",
+        "vendor_contains": "PRET A MANGER",
+        "amount": 7.85,
+        "expectedPersonal": false,
+        "excluded": false
+      },
+      {
+        "source_ref": "barclaycard-like.csv:45",
+        "date": "2025-09-26",
+        "vendor_contains": "PRET A MANGER",
+        "amount": 7.85,
+        "expectedPersonal": false,
+        "excluded": false
+      },
+      {
+        "source_ref": "barclaycard-like.csv:46",
+        "date": "2025-10-26",
+        "vendor_contains": "PRET A MANGER",
+        "amount": 7.85,
+        "expectedPersonal": false,
+        "excluded": false
+      },
+      {
+        "source_ref": "barclaycard-like.csv:47",
+        "date": "2025-11-26",
+        "vendor_contains": "PRET A MANGER",
+        "amount": 7.85,
+        "expectedPersonal": false,
+        "excluded": false
+      },
+      {
+        "source_ref": "barclaycard-like.csv:48",
+        "date": "2025-12-26",
+        "vendor_contains": "PRET A MANGER",
+        "amount": 7.85,
+        "expectedPersonal": false,
+        "excluded": false
+      },
+      {
+        "source_ref": "barclaycard-like.csv:49",
+        "date": "2026-01-26",
+        "vendor_contains": "PRET A MANGER",
+        "amount": 7.85,
+        "expectedPersonal": false,
+        "excluded": false
+      },
+      {
+        "source_ref": "barclaycard-like.csv:50",
+        "date": "2025-08-12",
+        "vendor_contains": "OSH CUT",
+        "amount": 63.4,
+        "expectedPersonal": false,
+        "excluded": false
+      },
+      {
+        "source_ref": "barclaycard-like.csv:51",
+        "date": "2025-10-12",
+        "vendor_contains": "OSH CUT",
+        "amount": 91.2,
+        "expectedPersonal": false,
+        "excluded": false
+      }
+    ]
+  },
+  "starling-like.csv": {
+    "signConvention": "debits_negative",
+    "rows": [
+      {
+        "source_ref": "starling-like.csv:1",
+        "date": "2025-08-05",
+        "vendor_contains": "TESCO STORES",
+        "amount": 78.44,
+        "expectedPersonal": true,
+        "excluded": false
+      },
+      {
+        "source_ref": "starling-like.csv:2",
+        "date": "2025-09-05",
+        "vendor_contains": "TESCO STORES",
+        "amount": 78.44,
+        "expectedPersonal": true,
+        "excluded": false
+      },
+      {
+        "source_ref": "starling-like.csv:3",
+        "date": "2025-10-05",
+        "vendor_contains": "TESCO STORES",
+        "amount": 78.44,
+        "expectedPersonal": true,
+        "excluded": false
+      },
+      {
+        "source_ref": "starling-like.csv:4",
+        "date": "2025-11-05",
+        "vendor_contains": "TESCO STORES",
+        "amount": 78.44,
+        "expectedPersonal": true,
+        "excluded": false
+      },
+      {
+        "source_ref": "starling-like.csv:5",
+        "date": "2025-12-05",
+        "vendor_contains": "TESCO STORES",
+        "amount": 78.44,
+        "expectedPersonal": true,
+        "excluded": false
+      },
+      {
+        "source_ref": "starling-like.csv:6",
+        "date": "2026-01-05",
+        "vendor_contains": "TESCO STORES",
+        "amount": 78.44,
+        "expectedPersonal": true,
+        "excluded": false
+      },
+      {
+        "source_ref": "starling-like.csv:7",
+        "date": "2025-08-12",
+        "vendor_contains": "TESCO STORES",
+        "amount": 62.1,
+        "expectedPersonal": true,
+        "excluded": false
+      },
+      {
+        "source_ref": "starling-like.csv:8",
+        "date": "2025-09-12",
+        "vendor_contains": "TESCO STORES",
+        "amount": 62.1,
+        "expectedPersonal": true,
+        "excluded": false
+      },
+      {
+        "source_ref": "starling-like.csv:9",
+        "date": "2025-10-12",
+        "vendor_contains": "TESCO STORES",
+        "amount": 62.1,
+        "expectedPersonal": true,
+        "excluded": false
+      },
+      {
+        "source_ref": "starling-like.csv:10",
+        "date": "2025-11-12",
+        "vendor_contains": "TESCO STORES",
+        "amount": 62.1,
+        "expectedPersonal": true,
+        "excluded": false
+      },
+      {
+        "source_ref": "starling-like.csv:11",
+        "date": "2025-12-12",
+        "vendor_contains": "TESCO STORES",
+        "amount": 62.1,
+        "expectedPersonal": true,
+        "excluded": false
+      },
+      {
+        "source_ref": "starling-like.csv:12",
+        "date": "2026-01-12",
+        "vendor_contains": "TESCO STORES",
+        "amount": 62.1,
+        "expectedPersonal": true,
+        "excluded": false
+      },
+      {
+        "source_ref": "starling-like.csv:13",
+        "date": "2025-08-08",
+        "vendor_contains": "SCREWFIX",
+        "amount": 42.1,
+        "expectedPersonal": false,
+        "excluded": false
+      },
+      {
+        "source_ref": "starling-like.csv:14",
+        "date": "2025-09-15",
+        "vendor_contains": "SHELL",
+        "amount": 71.4,
+        "expectedPersonal": false,
+        "excluded": false
+      },
+      {
+        "source_ref": "starling-like.csv:15",
+        "date": "2025-10-22",
+        "vendor_contains": "SHELL",
+        "amount": 84.2,
+        "expectedPersonal": false,
+        "excluded": false
+      },
+      {
+        "source_ref": "starling-like.csv:16",
+        "date": "2025-08-11",
+        "vendor_contains": "NETFLIX.COM",
+        "amount": 10.99,
+        "expectedPersonal": true,
+        "excluded": false
+      },
+      {
+        "source_ref": "starling-like.csv:17",
+        "date": "2025-09-11",
+        "vendor_contains": "NETFLIX.COM",
+        "amount": 10.99,
+        "expectedPersonal": true,
+        "excluded": false
+      },
+      {
+        "source_ref": "starling-like.csv:18",
+        "date": "2025-08-19",
+        "vendor_contains": "PICKLETILE LTD",
+        "amount": 3800,
+        "expectedPersonal": false,
+        "excluded": true,
+        "excludeReason": "credit"
+      },
+      {
+        "source_ref": "starling-like.csv:19",
+        "date": "2025-09-01",
+        "vendor_contains": "SAVINGS POT",
+        "amount": 500,
+        "expectedPersonal": false,
+        "excluded": true,
+        "excludeReason": "internal_transfer"
+      },
+      {
+        "source_ref": "starling-like.csv:20",
+        "date": "2025-10-01",
+        "vendor_contains": "SAVINGS POT",
+        "amount": 500,
+        "expectedPersonal": false,
+        "excluded": true,
+        "excludeReason": "internal_transfer"
+      },
+      {
+        "source_ref": "starling-like.csv:21",
+        "date": "2025-11-01",
+        "vendor_contains": "SAVINGS POT",
+        "amount": 500,
+        "expectedPersonal": false,
+        "excluded": true,
+        "excludeReason": "internal_transfer"
+      },
+      {
+        "source_ref": "starling-like.csv:22",
+        "date": "2025-11-25",
+        "vendor_contains": "HMRC",
+        "amount": 34.9,
+        "expectedPersonal": false,
+        "excluded": true,
+        "excludeReason": "credit"
+      },
+      {
+        "source_ref": "starling-like.csv:23",
+        "date": "2025-08-27",
+        "vendor_contains": "SCREWFIX",
+        "amount": 18.6,
+        "expectedPersonal": false,
+        "excluded": false
+      },
+      {
+        "source_ref": "starling-like.csv:24",
+        "date": "2025-09-27",
+        "vendor_contains": "SCREWFIX",
+        "amount": 18.6,
+        "expectedPersonal": false,
+        "excluded": false
+      },
+      {
+        "source_ref": "starling-like.csv:25",
+        "date": "2025-10-27",
+        "vendor_contains": "SCREWFIX",
+        "amount": 18.6,
+        "expectedPersonal": false,
+        "excluded": false
+      },
+      {
+        "source_ref": "starling-like.csv:26",
+        "date": "2025-11-27",
+        "vendor_contains": "SCREWFIX",
+        "amount": 18.6,
+        "expectedPersonal": false,
+        "excluded": false
+      },
+      {
+        "source_ref": "starling-like.csv:27",
+        "date": "2025-12-27",
+        "vendor_contains": "SCREWFIX",
+        "amount": 18.6,
+        "expectedPersonal": false,
+        "excluded": false
+      },
+      {
+        "source_ref": "starling-like.csv:28",
+        "date": "2026-01-27",
+        "vendor_contains": "SCREWFIX",
+        "amount": 18.6,
+        "expectedPersonal": false,
+        "excluded": false
+      },
+      {
+        "source_ref": "starling-like.csv:29",
+        "date": "2025-08-04",
+        "vendor_contains": "COSTA COFFEE",
+        "amount": 4.1,
+        "expectedPersonal": true,
+        "excluded": false
+      },
+      {
+        "source_ref": "starling-like.csv:30",
+        "date": "2025-09-04",
+        "vendor_contains": "COSTA COFFEE",
+        "amount": 3.6,
+        "expectedPersonal": true,
+        "excluded": false
+      },
+      {
+        "source_ref": "starling-like.csv:31",
+        "date": "2025-08-14",
+        "vendor_contains": "SPOTIFY",
+        "amount": 11.99,
+        "expectedPersonal": true,
+        "excluded": false
+      },
+      {
+        "source_ref": "starling-like.csv:32",
+        "date": "2025-09-14",
+        "vendor_contains": "SPOTIFY",
+        "amount": 11.99,
+        "expectedPersonal": true,
+        "excluded": false
+      },
+      {
+        "source_ref": "starling-like.csv:33",
+        "date": "2025-08-28",
+        "vendor_contains": "TFL TRAVEL",
+        "amount": 9.2,
+        "expectedPersonal": true,
+        "excluded": false
+      },
+      {
+        "source_ref": "starling-like.csv:34",
+        "date": "2025-09-28",
+        "vendor_contains": "TFL TRAVEL",
+        "amount": 6.4,
+        "expectedPersonal": true,
+        "excluded": false
+      },
+      {
+        "source_ref": "starling-like.csv:35",
+        "date": "2025-08-18",
+        "vendor_contains": "TFL TRAVEL",
+        "amount": 8.1,
+        "expectedPersonal": true,
+        "excluded": false
+      },
+      {
+        "source_ref": "starling-like.csv:36",
+        "date": "2025-09-18",
+        "vendor_contains": "TFL TRAVEL",
+        "amount": 8.1,
+        "expectedPersonal": true,
+        "excluded": false
+      },
+      {
+        "source_ref": "starling-like.csv:37",
+        "date": "2025-10-18",
+        "vendor_contains": "TFL TRAVEL",
+        "amount": 8.1,
+        "expectedPersonal": true,
+        "excluded": false
+      },
+      {
+        "source_ref": "starling-like.csv:38",
+        "date": "2025-11-18",
+        "vendor_contains": "TFL TRAVEL",
+        "amount": 8.1,
+        "expectedPersonal": true,
+        "excluded": false
+      },
+      {
+        "source_ref": "starling-like.csv:39",
+        "date": "2025-12-18",
+        "vendor_contains": "TFL TRAVEL",
+        "amount": 8.1,
+        "expectedPersonal": true,
+        "excluded": false
+      },
+      {
+        "source_ref": "starling-like.csv:40",
+        "date": "2026-01-18",
+        "vendor_contains": "TFL TRAVEL",
+        "amount": 8.1,
+        "expectedPersonal": true,
+        "excluded": false
+      },
+      {
+        "source_ref": "starling-like.csv:41",
+        "date": "2025-08-21",
+        "vendor_contains": "BOOTS PHARMACY",
+        "amount": 6.5,
+        "expectedPersonal": true,
+        "excluded": false
+      },
+      {
+        "source_ref": "starling-like.csv:42",
+        "date": "2025-09-21",
+        "vendor_contains": "BOOTS PHARMACY",
+        "amount": 6.5,
+        "expectedPersonal": true,
+        "excluded": false
+      },
+      {
+        "source_ref": "starling-like.csv:43",
+        "date": "2025-10-21",
+        "vendor_contains": "BOOTS PHARMACY",
+        "amount": 6.5,
+        "expectedPersonal": true,
+        "excluded": false
+      },
+      {
+        "source_ref": "starling-like.csv:44",
+        "date": "2025-11-21",
+        "vendor_contains": "BOOTS PHARMACY",
+        "amount": 6.5,
+        "expectedPersonal": true,
+        "excluded": false
+      },
+      {
+        "source_ref": "starling-like.csv:45",
+        "date": "2025-12-21",
+        "vendor_contains": "BOOTS PHARMACY",
+        "amount": 6.5,
+        "expectedPersonal": true,
+        "excluded": false
+      },
+      {
+        "source_ref": "starling-like.csv:46",
+        "date": "2026-01-21",
+        "vendor_contains": "BOOTS PHARMACY",
+        "amount": 6.5,
+        "expectedPersonal": true,
+        "excluded": false
+      },
+      {
+        "source_ref": "starling-like.csv:47",
+        "date": "2025-08-13",
+        "vendor_contains": "OSH CUT",
+        "amount": 74.2,
+        "expectedPersonal": false,
+        "excluded": false
+      },
+      {
+        "source_ref": "starling-like.csv:48",
+        "date": "2025-09-13",
+        "vendor_contains": "OSH CUT",
+        "amount": 39.6,
+        "expectedPersonal": false,
+        "excluded": false
+      },
+      {
+        "source_ref": "starling-like.csv:49",
+        "date": "2025-10-13",
+        "vendor_contains": "OSH CUT",
+        "amount": 112.4,
+        "expectedPersonal": false,
+        "excluded": false
+      },
+      {
+        "source_ref": "starling-like.csv:50",
+        "date": "2025-08-16",
+        "vendor_contains": "SPOTIFY",
+        "amount": 11.99,
+        "expectedPersonal": true,
+        "excluded": false
+      },
+      {
+        "source_ref": "starling-like.csv:51",
+        "date": "2025-09-16",
+        "vendor_contains": "SPOTIFY",
+        "amount": 11.99,
+        "expectedPersonal": true,
+        "excluded": false
+      },
+      {
+        "source_ref": "starling-like.csv:52",
+        "date": "2025-10-16",
+        "vendor_contains": "SPOTIFY",
+        "amount": 11.99,
+        "expectedPersonal": true,
+        "excluded": false
+      },
+      {
+        "source_ref": "starling-like.csv:53",
+        "date": "2025-11-16",
+        "vendor_contains": "SPOTIFY",
+        "amount": 11.99,
+        "expectedPersonal": true,
+        "excluded": false
+      },
+      {
+        "source_ref": "starling-like.csv:54",
+        "date": "2025-12-16",
+        "vendor_contains": "SPOTIFY",
+        "amount": 11.99,
+        "expectedPersonal": true,
+        "excluded": false
+      },
+      {
+        "source_ref": "starling-like.csv:55",
+        "date": "2026-01-16",
+        "vendor_contains": "SPOTIFY",
+        "amount": 11.99,
+        "expectedPersonal": true,
+        "excluded": false
+      },
+      {
+        "source_ref": "starling-like.csv:56",
+        "date": "2025-08-23",
+        "vendor_contains": "WAITROSE",
+        "amount": 46.2,
+        "expectedPersonal": true,
+        "excluded": false
+      },
+      {
+        "source_ref": "starling-like.csv:57",
+        "date": "2025-09-23",
+        "vendor_contains": "WAITROSE",
+        "amount": 46.2,
+        "expectedPersonal": true,
+        "excluded": false
+      },
+      {
+        "source_ref": "starling-like.csv:58",
+        "date": "2025-10-23",
+        "vendor_contains": "WAITROSE",
+        "amount": 46.2,
+        "expectedPersonal": true,
+        "excluded": false
+      },
+      {
+        "source_ref": "starling-like.csv:59",
+        "date": "2025-11-23",
+        "vendor_contains": "WAITROSE",
+        "amount": 46.2,
+        "expectedPersonal": true,
+        "excluded": false
+      },
+      {
+        "source_ref": "starling-like.csv:60",
+        "date": "2025-12-23",
+        "vendor_contains": "WAITROSE",
+        "amount": 46.2,
+        "expectedPersonal": true,
+        "excluded": false
+      },
+      {
+        "source_ref": "starling-like.csv:61",
+        "date": "2026-01-23",
+        "vendor_contains": "WAITROSE",
+        "amount": 46.2,
+        "expectedPersonal": true,
+        "excluded": false
+      }
+    ],
+    "expectedImportedCount": 56,
+    "expectedExcludedCount": 5
+  }
+}

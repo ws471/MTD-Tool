@@ -1,0 +1,107 @@
+# Decisions
+
+Choices made where the brief (`mtd-tool-build-brief.md`, v1.3) is silent, per
+section 14.1: "choose the option most consistent with the mockup and the
+workbook, and record the choice ... rather than stopping." Also logs
+escalations per the working instructions for this build (offline-first,
+Sonnet-executed, per user message 2026-07-07).
+
+## Build sequencing
+
+- **Offline-first slice.** The brief's own completion bar (hard rule 1,
+  section 14.3) requires milestones 1, 5, 6, 7 and the E2E gate to run
+  against real Google Cloud, Vercel, and test-account infrastructure that
+  only the user can provision. Per the user's explicit instruction
+  (2026-07-07), this build proceeds in two tracks: everything buildable and
+  testable without live credentials now, then the credentialed milestones
+  once the user hands over the section 14.3 env vars. **Milestones 1, 5, 6,
+  7 and the E2E gate are NOT claimed as green until that infrastructure is
+  live and the tests actually run against it.**
+- **Runtime AI model.** Section 8 says "one key" but not which model. Per
+  user instruction, the app's own runtime classifier/extractor calls use a
+  Sonnet-class model (`claude-sonnet-5`), not Opus, batched per the brief's
+  cost rules (section 8). This is a running-cost decision, distinct from
+  which model built the app.
+
+## Stack choices (extending section 3, not contradicting it)
+
+- **ORM: Drizzle**, over raw `pg` queries or another ORM. Typed schema,
+  lightweight, works identically against `@vercel/postgres` in production
+  and a local/embedded Postgres in tests — no code-path fork needed.
+- **Postgres primary keys: app-generated UUID** (`randomUUID()`) rather than
+  a DB-side `gen_random_uuid()` default. Avoids a `pgcrypto` extension
+  dependency, so the schema applies unmodified against any Postgres,
+  including the embedded `pglite` instance used in offline schema tests.
+- **Test runner: Vitest**, not Jest. Faster, native ESM/TS, no transform
+  config needed for a Next.js App Router project.
+- **CSV parsing: `csv-parse`.** Well-maintained, streaming-capable, handles
+  the sign-convention and column-order variance section 6.3 describes.
+- **Mail layer real implementation: `imapflow` + `mailparser`.** Matches
+  section 3's "IMAP with per-account app passwords" requirement; swappable
+  behind the `MailAccount` interface (`src/lib/mail/types.ts`), with the
+  Gmail-API-behind-OAuth fallback the brief names left as a second
+  implementation of the same interface (not built now — no live use case
+  yet, and section 14.2 says do not gold-plate).
+- **Fixture-backed offline tests for every module that touches Google
+  Sheets, IMAP, or Anthropic.** Each such boundary is defined as a
+  TypeScript interface with (a) a real implementation used in production and
+  (b) an in-memory/fixture-driven fake used in tests. This is what makes the
+  CSV import, tax engine, triage, aggregator, duplicates, and export logic
+  fully testable without any of the section 14.3 infrastructure.
+
+## Tax constants (section 7.3)
+
+- **Class 2 voluntary rate correction.** The brief lists £3.50/week; GOV.UK
+  (fetched 2026-07-07: gov.uk/self-employed-national-insurance-rates and the
+  2026-27 employer rates-and-thresholds guidance) states **£3.65/week** for
+  2026-27. Corrected in `src/lib/tax/constants.ts`. The 2025-26 figure
+  (kept at the brief's £3.50) could not be confirmed from a fetchable GOV.UK
+  page in this pass and is flagged `voluntaryRateVerified: false` in code —
+  re-check before relying on it for a 2025-26 filing.
+- **Dividend rates confirmed for 2026-27** (10.75% / 35.75% / 39.35%) via
+  GOV.UK fetch. The 2025-26 figures (8.75% / 33.75% / 39.35%) are carried
+  over from the brief's own phrasing ("from April 2026") rather than
+  independently fetched, since GOV.UK's dividend page only surfaces the
+  current year.
+- **Personal allowance (£12,570), higher-rate threshold (£50,270), and
+  Class 4 thresholds** confirmed identical across both years via GOV.UK
+  fetch, consistent with the announced freeze to April 2031.
+- **Not independently re-verified this pass:** MTD thresholds
+  (£50k/£30k/£20k) and the VAT registration threshold (£90k). Carried over
+  from the brief. A GOV.UK MTD-for-IT guidance fetch did not surface the
+  threshold table content. Re-verify before shipping any UI copy that states
+  these as fact.
+
+## Data model
+
+- (none yet beyond what the brief specifies exactly)
+
+## Environment
+
+- **`node_modules` cannot live directly under this project's path.** The
+  project directory (`G:\My Drive\Sole Trader\MTD Tool`) is a Google Drive
+  Desktop virtual filesystem, not a local NTFS volume (`fsutil` reports it
+  as a remote-storage-backed FAT32-like provider). `npm install`'s rapid
+  create/delete/rename churn for thousands of small files races Drive's
+  sync watcher and fails with `EBADF`/`ENOTEMPTY`/`EPERM`. Neither an NTFS
+  junction nor a symlink can be created at this location (junction: "Local
+  NTFS volumes are required"; symlink: requires admin/Developer Mode,
+  unavailable in this session) — Drive's virtual filesystem does not
+  support reparse points. Workaround: `npm install` runs in a local scratch
+  directory (`C:\Users\ws\AppData\Local\mtd-tool-node-modules-build`)
+  against a copy of `package.json`, then the resulting `node_modules` is
+  copied (not linked) into the project via `robocopy` — a steady sequential
+  copy, unlike npm's churn, which Drive's sync handles fine. Repeat this
+  whenever `package.json` changes. `node_modules` stays gitignored as
+  normal; this only affects local dev/test, not what's committed.
+
+## Open items for the credentialed phase
+
+- Real `WorkbookStore` implementation (googleapis Sheets + Drive) is stubbed
+  behind the interface but not exercised against a live spreadsheet.
+- Real Google OAuth (`drive.file` grant) and service-account sharing flow
+  (section 3/4.2) is written but untested against live Google Cloud.
+- Real IMAP scanning against a live mailbox (section 14.3: "real app
+  passwords and live-mailbox testing happen after handover").
+- `TEST_MODE` headless auth path (section 13) is scaffolded but needs real
+  refresh tokens to exercise.

@@ -1,0 +1,22 @@
+{
+  "multiItemOrder": {
+    "cardSourceRef": "amex-like.csv:26",
+    "orderMessageId": "msg_amazon_order_204777",
+    "expectedLineItems": [
+      {
+        "description": "Digital calipers",
+        "amount": 21.5
+      },
+      {
+        "description": "M3 fastener assortment",
+        "amount": 12.8
+      }
+    ],
+    "expectedSplitSumsToCharge": 34.3
+  },
+  "paypalTag": {
+    "messageId": "msg_midjourney_paypal_2025_08",
+    "expectedUnderlyingMerchant": "Midjourney",
+    "expectedTag": "via PayPal"
+  }
+}
