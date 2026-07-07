@@ -1,0 +1,733 @@
+<!doctype html>
+<html lang="en-GB">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>MTD Tool 1.0</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;450;500;600&family=Source+Serif+4:opsz,wght@8..60,500;8..60,600&display=swap" rel="stylesheet">
+<style>
+:root{
+  --page:#DCD8D0; --card:#F4F2EC; --card-2:#EDEAE3;
+  --ink:#211F1B; --ink-2:#5C5A52; --ink-3:#97948A;
+  --line:#E1DED5; --line-2:#CFCBC1;
+  --sage:#A6B89B; --sage-deep:#7E9370; --sage-ink:#48583F; --sage-bg:#E6EBDF;
+  --err:#A33D2E; --err-bg:#F1E0DB;
+  --hot:#EB5A28; --hot-hover:#D44E1F;
+  --amber:#9A6A1E; --amber-bg:#EFE4CE;
+  --serif:"Source Serif 4",Georgia,serif;
+  --sans:"Inter",system-ui,sans-serif;
+  --sh-s:0 1px 2px rgba(33,31,27,.10);
+  --sh-m:0 1px 2px rgba(33,31,27,.08),0 10px 26px rgba(33,31,27,.09);
+  --sh-l:0 2px 4px rgba(33,31,27,.08),0 20px 44px rgba(33,31,27,.13);
+}
+*{box-sizing:border-box}
+html,body{margin:0;height:100%}
+body{font-family:var(--sans);background:var(--page);color:var(--ink);font-size:14px;line-height:1.5;-webkit-font-smoothing:antialiased;display:grid;grid-template-columns:224px 1fr;height:100vh;overflow:hidden}
+button{font-family:inherit;font-size:inherit;cursor:pointer;background:none;border:0;color:inherit;padding:0}
+.num{font-variant-numeric:tabular-nums;letter-spacing:.01em}
+:focus-visible{outline:2px solid var(--sage-deep);outline-offset:2px;border-radius:8px}
+
+/* ---------- rail ---------- */
+.rail{background:transparent;display:flex;flex-direction:column;padding:26px 18px;gap:2px}
+.brand{display:flex;align-items:center;gap:11px;padding:0 8px 26px}
+.brand svg{width:34px;height:34px;filter:drop-shadow(0 1px 1px rgba(33,31,27,.15))}
+.brand .bt{font-family:var(--serif);font-weight:600;font-size:17px;letter-spacing:-.01em;line-height:1.1}
+.brand .bt span{display:block;font-family:var(--sans);font-weight:450;font-size:10px;color:var(--ink-3);letter-spacing:.09em;text-transform:uppercase;margin-top:2px}
+.navlink{display:flex;align-items:center;gap:11px;padding:10px 12px;border-radius:11px;color:var(--ink-2);width:100%;text-align:left;font-size:13.5px;font-weight:450;transition:all .14s}
+.navlink:hover{background:rgba(244,242,236,.6);color:var(--ink)}
+.navlink.active{background:var(--card);color:var(--ink);font-weight:500;box-shadow:var(--sh-s)}
+.navlink svg{width:16px;height:16px;flex:none;opacity:.75}
+.navlink .ct{margin-left:auto;font-size:11px;color:var(--ink-3);font-weight:500}
+.rail .grp{font-size:10px;letter-spacing:.11em;text-transform:uppercase;color:var(--ink-3);padding:20px 12px 7px;font-weight:500}
+.rail .foot{margin-top:auto;padding:14px 12px 0;border-top:1px solid var(--line-2);font-size:11px;color:var(--ink-3);line-height:1.9}
+
+/* ---------- main ---------- */
+.main{overflow:hidden;display:flex;flex-direction:column}
+.body{flex:1;overflow:auto;padding:0 46px 70px}
+.screen{display:none;max-width:900px;margin:0 auto}
+.screen.show{display:block}
+.phead{padding:38px 0 4px}
+.phead h1{margin:0;font-family:var(--serif);font-size:27px;font-weight:600;letter-spacing:-.015em}
+.phead .k{font-size:13px;color:var(--ink-3);margin-top:3px}
+
+/* ---------- cards ---------- */
+.card{background:var(--card);border-radius:16px;box-shadow:var(--sh-m);padding:24px 26px}
+.card h2{margin:0;font-family:var(--serif);font-size:17px;font-weight:600}
+.card .one{color:var(--ink-3);font-size:12.5px;margin:3px 0 18px}
+.duo{display:grid;grid-template-columns:1fr 1fr;gap:16px;margin-top:24px}
+
+/* ---------- buttons / inputs ---------- */
+.btn{background:var(--ink);color:#F4F2EC;border-radius:11px;padding:10px 18px;font-weight:500;font-size:13px;box-shadow:var(--sh-s);transition:all .15s}
+.btn:hover{background:#3A382F;transform:translateY(-1px);box-shadow:var(--sh-m)}
+.btn.hot{background:var(--hot)}
+.btn.hot:hover{background:var(--hot-hover)}
+.btn2{background:var(--card);border:1px solid var(--line-2);border-radius:11px;padding:9px 16px;font-size:12.5px;font-weight:500;color:var(--ink-2);box-shadow:var(--sh-s);transition:all .14s}
+.btn2:hover{color:var(--ink);border-color:var(--ink-3)}
+.chip{border-radius:100px;padding:6px 15px;font-size:12.5px;font-weight:500;border:1px solid var(--line-2);color:var(--ink-3);background:var(--card);transition:all .14s}
+.chip.sel{background:var(--sage);border-color:var(--sage);color:var(--sage-ink)}
+.inp{width:100%;padding:10px 13px;border:1px solid var(--line-2);border-radius:11px;background:#FBFAF7;font-size:13px;font-family:inherit;color:var(--ink);box-shadow:inset 0 1px 2px rgba(33,31,27,.04)}
+label.f{display:block;font-size:10px;letter-spacing:.09em;text-transform:uppercase;color:var(--ink-3);margin:0 0 6px;font-weight:500}
+.row2{display:flex;gap:10px;margin-bottom:16px}.row2>div{flex:1}
+select.inp{appearance:none}
+
+/* ---------- PLAN: year timeline ---------- */
+.ytimeline{margin-top:24px;background:var(--card);border-radius:18px;box-shadow:var(--sh-m);padding:26px 28px}
+.yt-h{display:flex;justify-content:space-between;align-items:baseline;margin-bottom:20px}
+.yt-h .y{font-family:var(--serif);font-size:19px;font-weight:600}
+.yswitch{display:flex;gap:6px}
+.qtrack{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;position:relative}
+.q{border-radius:13px;background:var(--card-2);padding:14px 15px 13px;position:relative;overflow:hidden}
+.q.now{background:#FBFAF7;box-shadow:inset 0 0 0 1.5px var(--sage-deep)}
+.q .qn{font-family:var(--serif);font-weight:600;font-size:14px}
+.q .qd{font-size:11px;color:var(--ink-3);margin-top:1px}
+.q .qfill{height:5px;border-radius:5px;background:var(--line);margin:11px 0 9px;overflow:hidden}
+.q .qfill i{display:block;height:100%;border-radius:5px;background:var(--sage)}
+.q .qs{font-size:11.5px;color:var(--ink-2)}
+.q .due{display:inline-block;font-size:10.5px;font-weight:500;border-radius:100px;padding:2px 9px;margin-top:9px}
+.q .due.ok{background:var(--sage-bg);color:var(--sage-ink)}
+.q .due.soon{background:var(--amber-bg);color:var(--amber)}
+.q .due.later{background:var(--card);color:var(--ink-3);border:1px solid var(--line)}
+.today{position:absolute;top:-8px;bottom:-8px;width:1.5px;background:var(--ink);left:calc(25% + 26px);opacity:.6}
+.today::after{content:"today";position:absolute;top:-15px;left:-16px;font-size:9.5px;letter-spacing:.06em;text-transform:uppercase;color:var(--ink-2)}
+
+/* workflow steps */
+.steps{margin-top:16px;display:grid;grid-template-columns:1fr 1fr;gap:16px}
+.steplist{background:var(--card);border-radius:18px;box-shadow:var(--sh-m);padding:22px 24px}
+.steplist h2{margin:0 0 14px;font-family:var(--serif);font-size:16px;font-weight:600}
+.step{display:flex;align-items:center;gap:13px;padding:10px 4px;border-radius:10px}
+.step .sd{width:26px;height:26px;border-radius:50%;display:grid;place-items:center;font-size:11.5px;font-weight:600;flex:none}
+.step.done .sd{background:var(--sage);color:var(--sage-ink)}
+.step.now .sd{background:var(--ink);color:#F4F2EC}
+.step.todo .sd{background:var(--card-2);color:var(--ink-3)}
+.step .st b{font-weight:500;font-size:13.5px;display:block}
+.step .st small{color:var(--ink-3);font-size:11.5px}
+.step .go{margin-left:auto;opacity:0;transition:opacity .14s}
+.step:hover .go{opacity:1}
+.step.now .go{opacity:1}
+.sess{display:flex;flex-direction:column;gap:10px}
+.sesscard{background:var(--card);border-radius:14px;box-shadow:var(--sh-s);padding:14px 17px;display:flex;align-items:center;gap:14px;transition:all .14s}
+.sesscard:hover{box-shadow:var(--sh-m);transform:translateY(-1px)}
+.sesscard .si{width:34px;height:34px;border-radius:10px;background:var(--sage-bg);display:grid;place-items:center;color:var(--sage-ink);flex:none}
+.sesscard .si svg{width:16px;height:16px}
+.sesscard b{font-weight:500;font-size:13.5px;display:block}
+.sesscard small{color:var(--ink-3);font-size:11.5px}
+.sesscard .btn2{margin-left:auto}
+
+/* ---------- TRIAGE flow (from v4, reskinned) ---------- */
+.journey{display:flex;align-items:center;margin:24px 0 10px}
+.jstep{display:flex;align-items:center;gap:9px;padding:8px 15px 8px 10px;border-radius:100px;color:var(--ink-3);font-size:13px;transition:all .15s}
+.jstep .dot{width:22px;height:22px;border-radius:50%;display:grid;place-items:center;font-size:11px;font-weight:600;background:var(--card-2);color:var(--ink-3)}
+.jstep.on{background:var(--card);box-shadow:var(--sh-s);color:var(--ink);font-weight:500}
+.jstep.on .dot{background:var(--ink);color:#F4F2EC}
+.jconn{width:24px;height:1px;background:var(--line-2)}
+.jstep .sub{font-size:11px;color:var(--ink-3);font-weight:400}
+.pstrip{display:flex;align-items:center;gap:14px;margin:14px 0 26px}
+.pbar{flex:1;height:5px;background:var(--card-2);border-radius:5px;overflow:hidden}
+.pbar i{display:block;height:100%;background:var(--sage);border-radius:5px;transition:width .45s cubic-bezier(.22,.9,.3,1)}
+.pnum{font-size:12px;color:var(--ink-3);white-space:nowrap}
+.qrow{display:grid;grid-template-columns:1fr auto;align-items:center;gap:16px;padding:0 18px;height:66px;border-radius:14px;position:relative;transition:background .15s, box-shadow .15s, height .35s cubic-bezier(.22,.9,.3,1), opacity .3s, margin .35s}
+.qrow + .qrow{margin-top:3px}
+.qrow .who b{font-weight:550;font-size:14.5px}
+.qrow .who .via{font-size:10px;color:var(--ink-3);margin-left:8px;border:1px solid var(--line-2);border-radius:100px;padding:1.5px 8px;vertical-align:1px}
+.qrow .who small{display:block;color:var(--ink-3);font-size:12px}
+.qrow .meta{display:flex;align-items:center;gap:22px}
+.qrow .tot{font-weight:600;text-align:right;min-width:86px}
+.qrow .n{font-size:12px;color:var(--ink-3);min-width:56px;text-align:right}
+.qrow .acts{display:flex;gap:6px;opacity:0;transform:translateX(4px);transition:all .15s}
+.qrow:hover,.qrow.focus{background:var(--card);box-shadow:var(--sh-m)}
+.qrow:hover .acts,.qrow.focus .acts{opacity:1;transform:none}
+.qrow.focus::before{content:"";position:absolute;left:-14px;top:18px;bottom:18px;width:3px;border-radius:3px;background:var(--sage-deep)}
+.qrow.leaving{opacity:0;height:0;padding-top:0;padding-bottom:0;margin-top:0;overflow:hidden}
+.pill{border:1px solid var(--line-2);background:var(--card);border-radius:100px;padding:6px 14px;font-size:12.5px;font-weight:500;color:var(--ink-2);box-shadow:var(--sh-s);transition:all .13s}
+.pill:hover{transform:translateY(-1px)}
+.pill.b:hover{background:var(--sage);border-color:var(--sage);color:var(--sage-ink)}
+.pill.x:hover{background:var(--ink);border-color:var(--ink);color:#F4F2EC}
+.pill kbd{font-size:10px;opacity:.5;margin-left:5px}
+.qlines{overflow:hidden;max-height:0;opacity:0;transition:max-height .4s cubic-bezier(.22,.9,.3,1), opacity .3s;margin:0 8px}
+.qlines.open{max-height:420px;opacity:1;margin-bottom:12px}
+.qline{display:grid;grid-template-columns:72px 1fr 96px auto;gap:14px;align-items:center;padding:10px 14px;border-radius:11px;font-size:13px}
+.qline:hover{background:var(--card)}
+.qline .date{font-size:11.5px;color:var(--ink-3)}
+.qline .d b{font-weight:500}
+.qline .d small{color:var(--ink-3);display:block;font-size:11.5px}
+.qline .amt{text-align:right;font-weight:500}
+.qline input.aamt{width:96px;font-size:12.5px;text-align:right;border:1px solid var(--amber);background:var(--amber-bg);border-radius:9px;padding:5px 9px;font-family:inherit}
+.qline .lacts{display:flex;gap:5px}
+.mini{border:1px solid var(--line-2);border-radius:100px;padding:4px 12px;font-size:11.5px;font-weight:500;color:var(--ink-2);background:var(--card);transition:all .12s}
+.mini.on-b{background:var(--sage);border-color:var(--sage);color:var(--sage-ink)}
+.mini.on-x{background:var(--ink);border-color:var(--ink);color:#F4F2EC}
+.mini.on-n{background:var(--amber-bg);border-color:var(--amber);color:var(--amber)}
+.legend{display:flex;gap:18px;margin-top:26px;color:var(--ink-3);font-size:12px}
+.legend kbd{font-size:11px;background:var(--card);border:1px solid var(--line-2);border-bottom-width:2px;border-radius:6px;padding:1px 7px;color:var(--ink-2);margin-right:5px;box-shadow:var(--sh-s)}
+.decided-h{display:flex;align-items:center;gap:10px;margin:30px 0 8px;color:var(--ink-3);font-size:10.5px;letter-spacing:.09em;text-transform:uppercase;font-weight:500}
+.decided-h::after{content:"";flex:1;height:1px;background:var(--line-2)}
+.drow{display:grid;grid-template-columns:1fr auto auto;gap:16px;align-items:center;padding:9px 18px;border-radius:11px;color:var(--ink-3);font-size:13px}
+.drow:hover{background:var(--card)}
+.drow .tag{font-size:11px;font-weight:500;padding:3px 11px;border-radius:100px}
+.drow .tag.biz{background:var(--sage-bg);color:var(--sage-ink)}
+.drow .tag.per{background:var(--card-2);color:var(--ink-3)}
+.drow .undo{opacity:0;font-size:12px;color:var(--ink-2);text-decoration:underline;transition:opacity .15s}
+.drow:hover .undo{opacity:1}
+.toast{position:fixed;left:50%;bottom:28px;transform:translate(-50%,16px);background:var(--ink);color:#F4F2EC;border-radius:100px;padding:10px 10px 10px 19px;font-size:13px;display:flex;align-items:center;gap:14px;opacity:0;pointer-events:none;transition:all .25s cubic-bezier(.22,.9,.3,1);box-shadow:var(--sh-l)}
+.toast.show{opacity:1;transform:translate(-50%,0);pointer-events:auto}
+.toast button{background:rgba(244,242,236,.16);border-radius:100px;padding:5px 14px;font-size:12px;color:#F4F2EC}
+
+/* ---------- coverage ---------- */
+.covgrid{display:grid;grid-template-columns:auto repeat(12,1fr);gap:4px;align-items:center}
+.covgrid .lab{font-size:10.5px;color:var(--ink-3);padding-right:10px;white-space:nowrap}
+.covgrid .m{font-size:9px;color:var(--ink-3);text-align:center;text-transform:uppercase;letter-spacing:.05em}
+.cell{height:20px;border-radius:6px;background:var(--card-2)}
+.cell.full{background:var(--sage)}
+.cell.part{background:#D8CCAE}
+.bigline{display:flex;gap:30px;margin:2px 0 18px}
+.bigline div b{font-family:var(--serif);font-size:24px;font-weight:600;display:block;letter-spacing:-.02em}
+.bigline div span{font-size:10.5px;color:var(--ink-3);letter-spacing:.05em;text-transform:uppercase}
+.drop{border:1.5px dashed var(--line-2);border-radius:14px;padding:30px;text-align:center;color:var(--ink-3);background:#FBFAF7;font-size:13px;transition:all .15s}
+.drop:hover{border-color:var(--sage-deep);background:var(--sage-bg);color:var(--sage-ink)}
+.drop b{display:block;color:var(--ink-2);font-weight:500}
+
+/* ---------- data snapshot ---------- */
+.sheetbar{display:flex;align-items:center;gap:10px;margin:24px 0 14px}
+.sheetbar .sync{margin-left:auto;font-size:12px;color:var(--ink-3)}
+.sheet{background:var(--card);border-radius:16px;box-shadow:var(--sh-m);overflow:hidden}
+table{width:100%;border-collapse:collapse}
+thead th{font-size:10px;font-weight:500;color:var(--ink-3);text-align:left;letter-spacing:.08em;text-transform:uppercase;padding:12px 14px;border-bottom:1px solid var(--line)}
+thead th.r{text-align:right}
+tbody td{padding:10px 14px;border-bottom:1px solid var(--line);font-size:13px}
+tbody tr:last-child td{border-bottom:0}
+tbody tr:hover{background:#FBFAF7}
+td.r{text-align:right;font-weight:500}
+.stag{font-size:11px;font-weight:500;padding:2.5px 10px;border-radius:100px}
+.stag.biz{background:var(--sage-bg);color:var(--sage-ink)}
+.stag.per{background:var(--card-2);color:var(--ink-3)}
+.stag.ns{background:var(--amber-bg);color:var(--amber)}
+
+/* ---------- export ---------- */
+.exgrid{display:grid;grid-template-columns:1.4fr 1fr;gap:16px;margin-top:24px}
+.extable .xh{display:flex;justify-content:space-between;align-items:baseline;margin-bottom:4px}
+.exrow{display:flex;justify-content:space-between;padding:7px 0;font-size:13px;border-bottom:1px solid var(--line)}
+.exrow:last-of-type{border-bottom:0}
+.exrow .l{color:var(--ink-2)}
+.exrow .v{font-weight:500}
+.exrow.tot{font-weight:600;border-top:1.5px solid var(--line-2);margin-top:4px;padding-top:11px}
+.exrow.tot .l{color:var(--ink)}
+.netband{margin:16px -26px -24px;background:var(--sage-bg);padding:15px 26px;display:flex;justify-content:space-between;border-radius:0 0 16px 16px}
+.netband .l{color:var(--sage-ink);font-weight:600;font-size:13px}
+.netband .v{color:var(--sage-ink);font-family:var(--serif);font-size:19px;font-weight:600}
+
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{transition-duration:.01ms !important}}
+@media (max-width:920px){
+  body{grid-template-columns:1fr;height:auto;overflow:auto}
+  .rail{flex-direction:row;flex-wrap:wrap;align-items:center;padding:12px}
+  .rail .foot,.rail .grp{display:none}
+  .navlink{width:auto}
+  .body{padding:0 18px 50px}
+  .duo,.steps,.exgrid,.qtrack{grid-template-columns:1fr}
+  .qrow{grid-template-columns:1fr;height:auto;padding:12px 14px;gap:8px}
+  .qrow .acts{opacity:1;transform:none}
+  .covgrid{grid-template-columns:auto repeat(6,1fr)}
+  .today{display:none}
+}
+</style>
+</head>
+<body>
+
+<nav class="rail">
+  <div class="brand">
+    <svg viewBox="0 0 40 40" fill="none" aria-label="MTD Tool logo">
+      <path d="M20 20 L20 6 A14 14 0 0 1 34 20 Z" fill="#EB5A28"/>
+      <circle cx="20" cy="20" r="14" stroke="#211F1B" stroke-width="1.8"/>
+      <path d="M20 20 L20 6 M20 20 L34 20 M20 20 L20 34 M20 20 L6 20" stroke="#211F1B" stroke-width="1.8"/>
+    </svg>
+    <div class="bt">MTD Tool<span>Self Assessment · 1.0</span></div>
+  </div>
+
+  <button class="navlink active" data-s="plan" onclick="go('plan')"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><rect x="3" y="5" width="18" height="16" rx="3"/><path d="M3 10h18M8 3v4M16 3v4"/></svg>Plan</button>
+  <div class="grp">Gather</div>
+  <button class="navlink" data-s="import" onclick="go('import')"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M12 3v12m0 0l-4-4m4 4l4-4M5 21h14"/></svg>Import</button>
+  <button class="navlink" data-s="dupes" onclick="go('dupes')"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><rect x="3" y="3" width="13" height="13" rx="3"/><rect x="8" y="8" width="13" height="13" rx="3"/></svg>Duplicates<span class="ct">6</span></button>
+  <div class="grp">Decide</div>
+  <button class="navlink" data-s="triage" onclick="go('triage')"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M4 6h16M4 12h16M4 18h10"/></svg>Triage<span class="ct">49</span></button>
+  <button class="navlink" data-s="revenue" onclick="go('revenue')"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M3 7h18v12H3z"/><path d="M3 11h18"/></svg>Revenue</button>
+  <div class="grp">Deliver</div>
+  <button class="navlink" data-s="data" onclick="go('data')"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M3 9h18M9 4v16"/></svg>Data</button>
+  <button class="navlink" data-s="export" onclick="go('export')"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M12 15V3m0 0L8 7m4-4l4 4"/><path d="M5 13v6h14v-6"/></svg>Export</button>
+  <button class="navlink" data-s="settings" onclick="go('settings')" style="margin-top:14px"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3M4.9 4.9l2.1 2.1M17 17l2.1 2.1M19.1 4.9L17 7M7 17l-2.1 2.1"/></svg>Settings</button>
+
+  <div class="foot">will@productandbrands<br>will.personal@gmail</div>
+</nav>
+
+<div class="main">
+  <div class="body">
+
+  <!-- ============ PLAN ============ -->
+  <section class="screen show" id="plan">
+    <div class="phead">
+      <h1>Plan</h1>
+      <div class="k">Where the year stands and what to pick up next</div>
+    </div>
+
+    <div class="ytimeline">
+      <div class="yt-h">
+        <span class="y" id="ytY">2026–27</span>
+        <span style="display:flex;gap:14px;align-items:center">
+          <span class="yswitch"><button class="chip" id="yc1" onclick="setYear('2526')">2025–26</button><button class="chip sel" id="yc2" onclick="setYear('2627')">2026–27</button></span>
+          <span style="width:1px;height:20px;background:var(--line-2)"></span>
+          <span class="yswitch"><button class="chip" id="bA" onclick="setBasis('annual')">Annual</button><button class="chip sel" id="bQ" onclick="setBasis('quarterly')">Quarterly MTD</button></span>
+        </span>
+      </div>
+
+      <!-- quarterly rendering -->
+      <div class="qtrack" id="wrapQ">
+        <span class="today"></span>
+        <div class="q">
+          <div class="qn">Q1</div><div class="qd">6 Apr – 5 Jul</div>
+          <div class="qfill"><i style="width:100%"></i></div>
+          <div class="qs">Imported to 5 Jul · sorted</div>
+          <span class="due soon">File by 7 Aug</span>
+        </div>
+        <div class="q now">
+          <div class="qn">Q2</div><div class="qd">6 Jul – 5 Oct</div>
+          <div class="qfill"><i style="width:4%"></i></div>
+          <div class="qs">Catch-up from 6 Jul</div>
+          <span class="due later">File by 7 Nov</span>
+        </div>
+        <div class="q">
+          <div class="qn">Q3</div><div class="qd">6 Oct – 5 Jan</div>
+          <div class="qfill"><i style="width:0"></i></div>
+          <div class="qs">Not started</div>
+          <span class="due later">File by 7 Feb</span>
+        </div>
+        <div class="q">
+          <div class="qn">Q4</div><div class="qd">6 Jan – 5 Apr</div>
+          <div class="qfill"><i style="width:0"></i></div>
+          <div class="qs">Not started</div>
+          <span class="due later">File by 7 May</span>
+        </div>
+      </div>
+
+      <!-- annual rendering -->
+      <div id="wrapA" style="display:none">
+        <div class="q" style="padding:16px 18px">
+          <div style="display:flex;justify-content:space-between;align-items:baseline">
+            <span class="qn">Full year · 6 Apr 2025 – 5 Apr 2026</span>
+            <span class="qs num">Records complete to 5 Apr</span>
+          </div>
+          <div class="qfill" style="margin:13px 0 12px"><i style="width:100%"></i></div>
+          <div style="display:flex;gap:8px;flex-wrap:wrap">
+            <span class="due ok">Year ended 5 Apr 2026</span>
+            <span class="due soon">File &amp; pay by 31 Jan 2027</span>
+            <span class="due later">Payment on account 31 Jul 2027</span>
+          </div>
+        </div>
+        <div class="qs" style="margin-top:12px;color:var(--ink-3)">One return for the whole year. Import, triage and export work exactly the same, without quarterly deadlines.</div>
+      </div>
+    </div>
+
+    <div class="steps">
+      <div class="steplist">
+        <h2>Up next</h2>
+        <div class="step done"><span class="sd">✓</span><span class="st"><b>Import</b><small>Both accounts scanned to 5 Jul</small></span></div>
+        <div class="step done"><span class="sd">✓</span><span class="st"><b>Duplicates</b><small>All pairs resolved</small></span></div>
+        <div class="step now"><span class="sd">3</span><span class="st"><b>Triage</b><small>4 new suppliers, 12 items to categorise</small></span><button class="btn2 go" onclick="go('triage')">Continue</button></div>
+        <div class="step todo"><span class="sd">4</span><span class="st"><b>Revenue</b><small>1 invoice raised since last visit</small></span></div>
+        <div class="step todo"><span class="sd">5</span><span class="st"><b>Export</b><small>Q1 figures ready to file by 7 Aug</small></span></div>
+      </div>
+      <div>
+        <div class="steplist" style="margin-bottom:16px">
+          <h2>Pick up where you left off</h2>
+          <div class="sess">
+            <div class="sesscard">
+              <span class="si"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M12 3v12m0 0l-4-4m4 4l4-4"/><path d="M5 21h14"/></svg></span>
+              <span><b>Catch-up import · Q2</b><small>6 Jul to today · 2 accounts · resumes automatically</small></span>
+              <button class="btn2">Start</button>
+            </div>
+            <div class="sesscard">
+              <span class="si"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M4 6h16M4 12h16M4 18h10"/></svg></span>
+              <span><b>Sort suppliers · 25–26</b><small>Paused Thursday · 49 of 63 remaining</small></span>
+              <button class="btn2">Resume</button>
+            </div>
+          </div>
+        </div>
+        <div class="steplist">
+          <h2>Learning</h2>
+          <div class="step done" style="padding:6px 4px"><span class="sd">·</span><span class="st"><b>212 supplier rules</b><small>87% of last import auto-sorted</small></span></div>
+          <div class="step done" style="padding:6px 4px"><span class="sd">·</span><span class="st"><b>64 extraction templates</b><small>Known senders parse without AI</small></span></div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ============ TRIAGE ============ -->
+  <section class="screen" id="triage">
+    <div class="phead">
+      <h1>Triage</h1>
+      <div class="k">2025–26 · both accounts</div>
+    </div>
+    <div class="journey">
+      <button class="jstep on" id="j1" onclick="setStage(1)"><span class="dot">1</span>Sort suppliers <span class="sub" id="j1n">· 49 left</span></button>
+      <span class="jconn"></span>
+      <button class="jstep" id="j2" onclick="setStage(2)"><span class="dot">2</span>Categorise <span class="sub">· 126 left</span></button>
+      <span class="jconn"></span>
+      <button class="jstep" id="j3" onclick="setStage(3)"><span class="dot">3</span>Review <span class="sub">· 31 flagged</span></button>
+    </div>
+    <div class="pstrip" id="pstrip">
+      <div class="pbar"><i id="pfill" style="width:22%"></i></div>
+      <span class="pnum num" id="pnum">14 of 63 suppliers decided</span>
+    </div>
+
+    <div id="stg1">
+      <div id="qlist"></div>
+      <div class="legend">
+        <span><kbd>↑</kbd><kbd>↓</kbd>move</span><span><kbd>B</kbd>business</span><span><kbd>X</kbd>personal</span><span><kbd>Enter</kbd>sort items</span><span><kbd>Z</kbd>undo</span>
+      </div>
+      <div class="decided-h">Decided</div>
+      <div id="dlist"></div>
+    </div>
+
+    <div id="stg2" style="display:none">
+      <div class="qline" style="grid-template-columns:72px 1fr 96px 220px">
+        <span class="date">14 Mar</span><span class="d"><b>KeyShot upgrade</b><small>Luxion · Amex</small></span><span class="amt num">£312.00</span>
+        <span style="display:flex;gap:8px;justify-content:flex-end"><button class="chip sel">Office &amp; software · 16</button></span>
+      </div>
+      <div class="qline" style="grid-template-columns:72px 1fr 96px 220px">
+        <span class="date">09 Mar</span><span class="d"><b>Shell Nova Gorica</b><small>Diesel, T5 · Barclaycard</small></span><span class="amt num">£71.40</span>
+        <span style="display:flex;gap:8px;justify-content:flex-end"><button class="chip">Category</button><button class="mini on-n">Flagged</button></span>
+      </div>
+    </div>
+    <div id="stg3" style="display:none">
+      <div class="qline" style="grid-template-columns:72px 1fr 96px auto">
+        <span class="date">09 Mar</span><span class="d"><b>Shell Nova Gorica</b><small>Slovenia trip, part business?</small></span><span class="amt num">£71.40</span>
+        <button class="pill b">Resolve</button>
+      </div>
+    </div>
+  </section>
+
+  <!-- ============ IMPORT ============ -->
+  <section class="screen" id="import">
+    <div class="phead"><h1>Import</h1><div class="k">Everything lands grouped by supplier in Triage</div></div>
+    <div class="duo">
+      <div class="card">
+        <h2>Scan email</h2>
+        <div class="one">Reads every message, keeps anything that moves money</div>
+        <div class="row2">
+          <div><label class="f">Accounts</label><select class="inp"><option>Both</option></select></div>
+          <div><label class="f">From</label><input class="inp" value="06 Jul 2026"></div>
+          <div><label class="f">To</label><input class="inp" value="Today"></div>
+        </div>
+        <button class="btn hot">Scan</button>
+      </div>
+      <div class="card">
+        <h2>Upload statements</h2>
+        <div class="one">Any bank or card CSV, columns detected automatically</div>
+        <div class="drop"><b>Drop CSV</b>or click to browse</div>
+      </div>
+    </div>
+    <div class="card" style="margin-top:16px">
+      <h2>Coverage · 2026–27</h2>
+      <div class="one">Done when every month is green on both accounts</div>
+      <div class="bigline">
+        <div><b class="num">1,908</b><span>read</span></div>
+        <div><b class="num">121</b><span>transactional</span></div>
+        <div><b class="num">104</b><span>auto-sorted</span></div>
+        <div><b class="num">2</b><span>need amounts</span></div>
+      </div>
+      <div class="covgrid">
+        <span class="lab"></span><span class="m">Apr</span><span class="m">May</span><span class="m">Jun</span><span class="m">Jul</span><span class="m">Aug</span><span class="m">Sep</span><span class="m">Oct</span><span class="m">Nov</span><span class="m">Dec</span><span class="m">Jan</span><span class="m">Feb</span><span class="m">Mar</span>
+        <span class="lab">productandbrands</span>
+        <span class="cell full"></span><span class="cell full"></span><span class="cell full"></span><span class="cell part"></span><span class="cell"></span><span class="cell"></span><span class="cell"></span><span class="cell"></span><span class="cell"></span><span class="cell"></span><span class="cell"></span><span class="cell"></span>
+        <span class="lab">personal gmail</span>
+        <span class="cell full"></span><span class="cell full"></span><span class="cell full"></span><span class="cell part"></span><span class="cell"></span><span class="cell"></span><span class="cell"></span><span class="cell"></span><span class="cell"></span><span class="cell"></span><span class="cell"></span><span class="cell"></span>
+      </div>
+    </div>
+  </section>
+
+  <!-- ============ DUPLICATES ============ -->
+  <section class="screen" id="dupes">
+    <div class="phead"><h1>Duplicates</h1><div class="k">Same purchase, two records. Keep one</div></div>
+    <div class="card" style="margin-top:24px">
+      <div style="font-size:13px;margin-bottom:14px"><b style="color:var(--err)" class="num">£23.50</b> · same day · Midjourney via PayPal</div>
+      <div style="display:grid;grid-template-columns:1fr auto 1fr;gap:12px;align-items:stretch">
+        <div style="border:1px solid var(--line);border-radius:12px;padding:13px 16px;background:#FBFAF7">
+          <div style="font-size:10px;color:var(--ink-3);letter-spacing:.07em;display:flex;justify-content:space-between"><span>EMAIL · 08 MAR</span><span>PAYPAL RECEIPT</span></div>
+          <div style="font-weight:500;margin-top:5px">Midjourney Inc</div><div class="num" style="font-weight:600;font-size:15px">£23.50</div>
+        </div>
+        <span style="align-self:center;color:var(--ink-3)">=</span>
+        <div style="border-radius:12px;padding:13px 16px;background:var(--sage-bg)">
+          <div style="font-size:10px;color:var(--sage-ink);letter-spacing:.07em;display:flex;justify-content:space-between"><span>AMEX · 08 MAR</span><span>CARD</span></div>
+          <div style="font-weight:500;margin-top:5px">PAYPAL *MIDJOURNEY</div><div class="num" style="font-weight:600;font-size:15px">£23.50</div>
+          <div style="font-size:9.5px;color:var(--sage-ink);letter-spacing:.08em;margin-top:6px">KEEP · PROVES PAYMENT</div>
+        </div>
+      </div>
+      <div style="display:flex;justify-content:flex-end;gap:8px;margin-top:16px"><button class="btn2">Not a duplicate</button><button class="btn hot">Confirm</button></div>
+    </div>
+  </section>
+
+  <!-- ============ REVENUE ============ -->
+  <section class="screen" id="revenue">
+    <div class="phead"><h1>Revenue</h1><div class="k">Invoices extract themselves, statements enter by hand</div></div>
+    <div class="duo">
+      <div class="card">
+        <h2>Import invoice</h2>
+        <div class="one">Drop a raised invoice, confirm what it reads</div>
+        <div class="drop"><b>Drop invoice PDF</b>or click to browse</div>
+      </div>
+      <div class="card">
+        <h2>Add income</h2>
+        <div class="one">Dividends, interest, anything without a document</div>
+        <label class="f">Type</label>
+        <select class="inp"><option>Self-employment</option><option>UK dividends</option><option>UK savings interest</option><option>Other taxable</option></select>
+        <div class="row2" style="margin:14px 0"><div><label class="f">Date</label><input class="inp" value="06 Jul 2026"></div><div><label class="f">Amount</label><input class="inp num" placeholder="£0.00"></div></div>
+        <button class="btn">Add</button>
+      </div>
+    </div>
+  </section>
+
+  <!-- ============ DATA ============ -->
+  <section class="screen" id="data">
+    <div class="phead"><h1>Data</h1><div class="k">A live snapshot of your Google Sheet, formatted</div></div>
+    <div class="sheetbar">
+      <button class="chip sel">Transactions</button>
+      <button class="chip">Revenue</button>
+      <button class="chip">Supplier rules</button>
+      <span class="sync">Synced 2 min ago · <a href="#" style="color:var(--ink-2)">Open in Google Sheets</a></span>
+    </div>
+    <div class="sheet">
+      <table>
+        <thead><tr><th>Date</th><th>Description</th><th>Supplier</th><th class="r">Amount</th><th>Status</th><th>SA103</th><th>Quarter</th></tr></thead>
+        <tbody>
+          <tr><td class="num">02 Jul 26</td><td>Claude Pro subscription</td><td>Anthropic</td><td class="r num">£18.00</td><td><span class="stag biz">business</span></td><td>16</td><td class="num">26-27 Q1</td></tr>
+          <tr><td class="num">28 Jun 26</td><td>Laser-cut parts #4901</td><td>OSH Cut</td><td class="r num">£96.20</td><td><span class="stag biz">business</span></td><td>12</td><td class="num">26-27 Q1</td></tr>
+          <tr><td class="num">21 Jun 26</td><td>Weekly shop</td><td>Tesco</td><td class="r num">£78.44</td><td><span class="stag per">personal</span></td><td>·</td><td class="num">26-27 Q1</td></tr>
+          <tr><td class="num">16 May 26</td><td>Sample freight, balustrade</td><td>Foshan Homelive</td><td class="r num">£186.00</td><td><span class="stag ns">not sure</span></td><td>·</td><td class="num">26-27 Q1</td></tr>
+          <tr><td class="num">24 Apr 26</td><td>Vercel Pro plan</td><td>Vercel</td><td class="r num">£16.00</td><td><span class="stag biz">business</span></td><td>16</td><td class="num">26-27 Q1</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </section>
+
+  <!-- ============ EXPORT ============ -->
+  <section class="screen" id="export">
+    <div class="phead"><h1>Export</h1><div class="k">Quarterly figures, ready for MTD filing</div></div>
+    <div style="display:flex;gap:8px;margin-top:22px">
+      <button class="chip">2025–26</button><button class="chip sel">2026–27</button>
+      <span style="width:14px"></span>
+      <button class="chip sel">Q1</button><button class="chip">Q2</button><button class="chip">Q3</button><button class="chip">Q4</button><button class="chip">Year</button>
+    </div>
+    <div class="exgrid">
+      <div class="card extable">
+        <div class="xh"><h2>Q1 · 6 Apr – 5 Jul 2026</h2><span style="font-size:11px;color:var(--ink-3)">File by 7 Aug 2026</span></div>
+        <div class="one">Only confirmed business items, duplicates suppressed</div>
+        <div class="exrow"><span class="l">Trade income</span><span class="v num">£10,100.00</span></div>
+        <div class="exrow"><span class="l">10 · Cost of goods</span><span class="v num">£420.00</span></div>
+        <div class="exrow"><span class="l">12 · Other direct costs</span><span class="v num">£96.20</span></div>
+        <div class="exrow"><span class="l">14 · Motor &amp; travel</span><span class="v num">£689.40</span></div>
+        <div class="exrow"><span class="l">16 · Office &amp; software</span><span class="v num">£734.40</span></div>
+        <div class="exrow"><span class="l">21 · Professional fees</span><span class="v num">£300.00</span></div>
+        <div class="exrow tot"><span class="l">Total expenses</span><span class="v num">£2,240.00</span></div>
+        <div class="netband"><span class="l">Q1 profit</span><span class="v num">£7,860.00</span></div>
+      </div>
+      <div>
+        <div class="card" style="margin-bottom:16px">
+          <h2>Send to</h2>
+          <div class="one">Formats the same figures for your filing software</div>
+          <div style="display:flex;flex-direction:column;gap:8px">
+            <button class="btn hot">QuickBooks CSV</button>
+            <button class="btn2">Generic MTD CSV</button>
+            <button class="btn2">Copy figures</button>
+          </div>
+        </div>
+        <div class="card">
+          <h2>Checks</h2>
+          <div class="one">Before you file</div>
+          <div style="font-size:12.5px;color:var(--ink-2);line-height:2">
+            <span style="color:var(--sage-ink)">✓</span> No unsorted items in Q1<br>
+            <span style="color:var(--sage-ink)">✓</span> No open duplicates<br>
+            <span style="color:var(--amber)">!</span> 2 items flagged for review
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ============ SETTINGS ============ -->
+  <section class="screen" id="settings">
+    <div class="phead"><h1>Settings</h1><div class="k">Profile, tax years, accounts and keys</div></div>
+    <div class="duo">
+      <div class="card">
+        <h2>Profile</h2>
+        <div class="one">Signed in with Google, identity only</div>
+        <div style="display:flex;align-items:center;gap:12px">
+          <span style="width:38px;height:38px;border-radius:50%;background:var(--card-2);display:grid;place-items:center;font-weight:600">W</span>
+          <span><b style="font-weight:500">Will Soper</b><br><span style="font-size:12px;color:var(--ink-3)">will@productandbrands.com</span></span>
+          <button class="btn2" style="margin-left:auto">Sign out</button>
+        </div>
+      </div>
+      <div class="card">
+        <h2>Anthropic API key</h2>
+        <div class="one">Powers email reading and invoice extraction</div>
+        <div style="display:flex;gap:8px"><input class="inp num" value="sk-ant-••••••••••••" style="flex:1"><button class="btn2">Update</button></div>
+      </div>
+    </div>
+    <div class="duo">
+      <div class="card">
+        <h2>Tax years</h2>
+        <div class="one">Basis is set per year and can be changed any time</div>
+        <div style="display:flex;flex-direction:column;gap:10px">
+          <div style="display:flex;align-items:center;gap:10px">
+            <b style="font-weight:500;min-width:74px" class="num">2025–26</b>
+            <span style="display:flex;gap:6px"><button class="chip sel">Annual</button><button class="chip">Quarterly MTD</button></span>
+          </div>
+          <div style="display:flex;align-items:center;gap:10px">
+            <b style="font-weight:500;min-width:74px" class="num">2026–27</b>
+            <span style="display:flex;gap:6px"><button class="chip">Annual</button><button class="chip sel">Quarterly MTD</button></span>
+          </div>
+          <button class="btn2" style="align-self:flex-start;margin-top:4px">Add tax year</button>
+        </div>
+      </div>
+      <div class="card">
+        <h2>Search accounts</h2>
+        <div class="one">Email accounts scanned for expenses, added with app passwords</div>
+        <div style="display:flex;flex-direction:column;gap:9px;font-size:13px">
+          <div style="display:flex;align-items:center;gap:10px"><span style="width:7px;height:7px;border-radius:50%;background:var(--sage-deep)"></span>will@productandbrands.com<span style="margin-left:auto;font-size:11.5px;color:var(--ink-3)">connected</span></div>
+          <div style="display:flex;align-items:center;gap:10px"><span style="width:7px;height:7px;border-radius:50%;background:var(--sage-deep)"></span>will.personal@gmail.com<span style="margin-left:auto;font-size:11.5px;color:var(--ink-3)">connected</span></div>
+          <button class="btn2" style="align-self:flex-start;margin-top:4px">Add account</button>
+        </div>
+      </div>
+    </div>
+    <div class="card" style="margin-top:16px">
+      <h2>Workbook</h2>
+      <div class="one">Your Google Sheet, the live database behind everything</div>
+      <div style="display:flex;align-items:center;gap:10px;font-size:13px">MTD Tool · Will · 2025–27<span style="margin-left:auto"></span><button class="btn2">Open in Google Sheets</button></div>
+    </div>
+  </section>
+
+  </div>
+</div>
+
+<div class="toast" id="toast"><span id="toastTxt"></span><button onclick="undoLast()">Undo</button></div>
+
+<script>
+const suppliers=[
+ {id:'amazon',name:'Amazon',n:38,total:'£1,204.77',note:'38 items across both cards',mixed:true,lines:[
+  ['05 Mar','HDMI cable + stand','Order 204-556','£37.99',null],
+  ['18 Feb','Lego Technic set','Order 204-401','£64.99',null],
+  ['02 Feb','Digital calipers','Order 204-380','£21.50',null],
+  ['14 Jan','M3 fasteners','Order 204-322','£12.80',null]]},
+ {id:'anthropic',name:'Anthropic',n:12,total:'£216.00',note:'Monthly on the Amex'},
+ {id:'midjourney',name:'Midjourney',n:11,total:'£258.50',note:'Monthly, funded by Amex',via:'PayPal'},
+ {id:'foshan',name:'Foshan Homelive',n:2,total:'£186.00',note:'One freight email needs an amount',mixed:true,lines:[
+  ['06 Mar','Sample freight','Amount not stated','','amt'],
+  ['12 Jan','Base rail samples','Invoice attached','£186.00',null]]},
+ {id:'screwfix',name:'Screwfix',n:6,total:'£214.60',note:'Starling card'},
+ {id:'shell',name:'Shell',n:9,total:'£634.80',note:'Fuel, both cards'}
+];
+const decided=[
+ {name:'Adobe',n:12,total:'£708.00',d:'biz'},
+ {name:'Vercel',n:12,total:'£192.00',d:'biz'},
+ {name:'Tesco',n:52,total:'£3,804.12',d:'per'},
+ {name:'Netflix',n:12,total:'£131.88',d:'per'}
+];
+let focusIdx=0,decidedCount=14,totalSuppliers=63,lastAction=null,stage=1;
+
+function rowHTML(s,i){
+ const lines=(s.lines||[]).map((l,li)=>`
+  <div class="qline">
+   <span class="date num">${l[0]}</span>
+   <span class="d"><b>${l[1]}</b><small>${l[2]}</small></span>
+   ${l[4]==='amt'?`<input class="aamt num" placeholder="£0.00">`:`<span class="amt num">${l[3]}</span>`}
+   <span class="lacts">
+    <button class="mini ${l[5]==='b'?'on-b':''}" onclick="lineSet('${s.id}',${li},'b',event)">Business</button>
+    <button class="mini ${l[5]==='x'?'on-x':''}" onclick="lineSet('${s.id}',${li},'x',event)">Personal</button>
+    <button class="mini ${l[5]==='n'?'on-n':''}" onclick="lineSet('${s.id}',${li},'n',event)">Not sure</button>
+   </span></div>`).join('');
+ return `<div>
+  <div class="qrow ${i===focusIdx?'focus':''}" id="q_${s.id}" onclick="setFocus(${i})">
+   <span class="who"><b>${s.name}</b>${s.via?`<span class="via">via ${s.via}</span>`:''}<small>${s.note}</small></span>
+   <span class="meta">
+    <span class="n num">${s.n} items</span>
+    <span class="tot num">${s.total}</span>
+    <span class="acts">
+     <button class="pill b" onclick="decide('${s.id}','biz',event)">Business<kbd>B</kbd></button>
+     <button class="pill x" onclick="decide('${s.id}','per',event)">Personal<kbd>X</kbd></button>
+     ${s.mixed?`<button class="pill" onclick="toggleOpen('${s.id}',event)">Sort items<kbd>↵</kbd></button>`:''}
+    </span></span></div>
+  ${s.mixed?`<div class="qlines ${s.open?'open':''}" id="ql_${s.id}">${lines}</div>`:''}</div>`;
+}
+function render(){
+ document.getElementById('qlist').innerHTML=suppliers.map((s,i)=>rowHTML(s,i)).join('');
+ document.getElementById('dlist').innerHTML=decided.map((d,i)=>`
+  <div class="drow"><span>${d.name} <span class="num" style="font-size:11.5px;color:var(--ink-3)">· ${d.n} items · ${d.total}</span></span>
+  <span class="tag ${d.d}">${d.d==='biz'?'business':'personal'}</span>
+  <button class="undo" onclick="restore(${i})">undo</button></div>`).join('');
+ const pct=Math.round(decidedCount/totalSuppliers*100);
+ document.getElementById('pfill').style.width=pct+'%';
+ document.getElementById('pnum').textContent=`${decidedCount} of ${totalSuppliers} suppliers decided`;
+ document.getElementById('j1n').textContent=`· ${totalSuppliers-decidedCount} left`;
+}
+function setFocus(i){focusIdx=Math.max(0,Math.min(i,suppliers.length-1));render();}
+function decide(id,d,ev){
+ if(ev)ev.stopPropagation();
+ const i=suppliers.findIndex(s=>s.id===id);if(i<0)return;
+ document.getElementById('q_'+id).classList.add('leaving');
+ const s=suppliers[i];lastAction={s,d};
+ setTimeout(()=>{
+  suppliers.splice(i,1);
+  decided.unshift({name:s.name,n:s.n,total:s.total,d});
+  decidedCount++;
+  if(focusIdx>=suppliers.length)focusIdx=suppliers.length-1;
+  render();showToast(`<b>${s.name}</b> marked ${d==='biz'?'business':'personal'}`);
+ },320);
+}
+function restore(i){const d=decided.splice(i,1)[0];decidedCount--;
+ suppliers.push({id:'r'+Math.random(),name:d.name,n:d.n,total:d.total,note:'Restored'});render();}
+function undoLast(){if(!lastAction)return;
+ const i=decided.findIndex(x=>x.name===lastAction.s.name);
+ if(i>=0){decided.splice(i,1);decidedCount--;}
+ suppliers.unshift(lastAction.s);lastAction=null;focusIdx=0;hideToast();render();}
+let toastT;
+function showToast(h){document.getElementById('toastTxt').innerHTML=h;
+ document.getElementById('toast').classList.add('show');
+ clearTimeout(toastT);toastT=setTimeout(hideToast,4200);}
+function hideToast(){document.getElementById('toast').classList.remove('show');}
+function toggleOpen(id,ev){if(ev)ev.stopPropagation();
+ const s=suppliers.find(s=>s.id===id);if(!s)return;s.open=!s.open;render();}
+function lineSet(id,li,val,ev){ev.stopPropagation();
+ const s=suppliers.find(s=>s.id===id);if(!s)return;s.lines[li][5]=val;s.open=true;render();}
+function setStage(n){stage=n;
+ for(const k of [1,2,3]){
+  document.getElementById('j'+k).classList.toggle('on',k===n);
+  document.getElementById('stg'+k).style.display=k===n?'block':'none';}
+ document.getElementById('pstrip').style.display=n===1?'flex':'none';}
+function setBasis(b){
+ document.getElementById('bA').classList.toggle('sel',b==='annual');
+ document.getElementById('bQ').classList.toggle('sel',b==='quarterly');
+ document.getElementById('wrapA').style.display=b==='annual'?'block':'none';
+ document.getElementById('wrapQ').style.display=b==='quarterly'?'grid':'none';}
+function setYear(y){
+ document.getElementById('yc1').classList.toggle('sel',y==='2526');
+ document.getElementById('yc2').classList.toggle('sel',y==='2627');
+ document.getElementById('ytY').textContent=y==='2526'?'2025–26':'2026–27';
+ setBasis(y==='2526'?'annual':'quarterly');}
+function go(s){
+ document.querySelectorAll('.screen').forEach(x=>x.classList.remove('show'));
+ document.getElementById(s).classList.add('show');
+ document.querySelectorAll('.navlink').forEach(n=>n.classList.toggle('active',n.dataset.s===s));}
+document.addEventListener('keydown',e=>{
+ if(!document.getElementById('triage').classList.contains('show')||stage!==1)return;
+ const tag=document.activeElement.tagName;
+ if(tag==='INPUT'||tag==='SELECT'||tag==='TEXTAREA')return;
+ const k=e.key.toLowerCase();
+ if(e.key==='ArrowDown'){e.preventDefault();setFocus(focusIdx+1);}
+ else if(e.key==='ArrowUp'){e.preventDefault();setFocus(focusIdx-1);}
+ else if(k==='b'&&suppliers[focusIdx])decide(suppliers[focusIdx].id,'biz');
+ else if(k==='x'&&suppliers[focusIdx])decide(suppliers[focusIdx].id,'per');
+ else if(e.key==='Enter'&&suppliers[focusIdx]&&suppliers[focusIdx].mixed)toggleOpen(suppliers[focusIdx].id);
+ else if(k==='z')undoLast();
+});
+render();
+</script>
+</body>
+</html>

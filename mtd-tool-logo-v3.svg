@@ -1,0 +1,11 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 240 64" fill="none">
+  <!-- pie: circle + radius lines, uniform stroke; one quarter solid orange -->
+  <path d="M32 32 L32 10 A22 22 0 0 1 54 32 Z" fill="#EB5A28"/>
+  <circle cx="32" cy="32" r="22" stroke="#211F1B" stroke-width="2.2"/>
+  <path d="M32 32 L32 10" stroke="#211F1B" stroke-width="2.2"/>
+  <path d="M32 32 L54 32" stroke="#211F1B" stroke-width="2.2"/>
+  <path d="M32 32 L32 54" stroke="#211F1B" stroke-width="2.2"/>
+  <path d="M32 32 L10 32" stroke="#211F1B" stroke-width="2.2"/>
+  <text x="76" y="38" font-family="Source Serif 4, Georgia, serif" font-weight="600" font-size="26" fill="#211F1B" letter-spacing="-0.3">MTD Tool</text>
+  <text x="77" y="53" font-family="Inter, sans-serif" font-weight="500" font-size="9" fill="#97948A" letter-spacing="2.2">SELF ASSESSMENT · 1.0</text>
+</svg>
