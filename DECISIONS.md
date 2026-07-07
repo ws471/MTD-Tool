@@ -229,13 +229,53 @@ Sonnet-executed, per user message 2026-07-07).
   whenever `package.json` changes. `node_modules` stays gitignored as
   normal; this only affects local dev/test, not what's committed.
 
+## Google OAuth scopes (asked by Will, 2026-07-07, ahead of capturing test refresh tokens)
+
+- **Exact scope strings the app will request: `openid`,
+  `https://www.googleapis.com/auth/userinfo.email`, and
+  `https://www.googleapis.com/auth/drive.file`.** Section 3 only says
+  "identity plus `drive.file`" and asserts both are non-restricted/
+  non-sensitive (no Google verification review needed) — it doesn't spell
+  out the literal identity scope string(s). `openid` + `userinfo.email` is
+  the minimal Google scope pair classified non-sensitive that satisfies
+  "identity" (matches the brief's own claim that no review is required);
+  `userinfo.profile` (name/photo) is deliberately left out — nothing in
+  the brief or mockup displays a name or avatar, only the account email
+  (see the nav rail in `src/app/(app)/layout.tsx`), so requesting it would
+  be unrequested scope creep. **This is a decision, not a brief quote —
+  logged here per section 14.1.** When capturing the two test-account
+  refresh tokens by hand (via OAuth Playground or similar, since no
+  capture helper exists — see below), request exactly these three scopes
+  so the tokens match what the app will actually ask for once milestone 1
+  is built.
+- **No token-capture script exists.** Checked `scripts/` (only
+  `generate-fixtures.ts`, unrelated), `package.json`'s `scripts` block
+  (no auth-related target), and the README/brief (section 13/14.3 both
+  say the two test accounts are "authorised once by hand"). There is
+  nothing to run — use Google's OAuth Playground (or an equivalent manual
+  flow) with the three scopes above, and place the resulting refresh
+  tokens in `.env.local` as `TEST_ACCOUNT_1_REFRESH_TOKEN` and
+  `TEST_ACCOUNT_2_REFRESH_TOKEN` (see `.env.example`) — expects the raw
+  refresh token string, no wrapping or encoding.
+
 ## Open items for the credentialed phase
 
 - Real `WorkbookStore` implementation (googleapis Sheets + Drive) is stubbed
   behind the interface but not exercised against a live spreadsheet.
-- Real Google OAuth (`drive.file` grant) and service-account sharing flow
-  (section 3/4.2) is written but untested against live Google Cloud.
+- **Real Google OAuth (`drive.file` grant) and service-account sharing
+  flow (section 3/4.2) has NOT been written yet** — corrected 2026-07-07,
+  this entry previously (wrongly) said "written but untested." A repo-wide
+  search turns up no OAuth2 client construction, no scope request code,
+  and no sign-in route anywhere in `src/`; `src/lib/workbook/google-store.ts`
+  only accepts an already-authenticated `JWT | OAuth2Client` — it doesn't
+  obtain one. Building the actual sign-in/consent flow is milestone 1
+  work, not started.
 - Real IMAP scanning against a live mailbox (section 14.3: "real app
   passwords and live-mailbox testing happen after handover").
-- `TEST_MODE` headless auth path (section 13) is scaffolded but needs real
-  refresh tokens to exercise.
+- **`TEST_MODE` headless auth path (section 13) has NOT been scaffolded
+  either** — corrected 2026-07-07, same error as above. No `TEST_MODE`
+  reference exists anywhere in `src/`. `.env.example` documents the
+  expected env vars (`TEST_MODE`, `TEST_MODE_SECRET`,
+  `TEST_ACCOUNT_1_REFRESH_TOKEN`, `TEST_ACCOUNT_2_REFRESH_TOKEN`) but the
+  code path that reads them and exchanges the tokens for sessions is
+  milestone-1 work, not started.
