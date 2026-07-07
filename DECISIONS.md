@@ -23,6 +23,49 @@ Sonnet-executed, per user message 2026-07-07).
   cost rules (section 8). This is a running-cost decision, distinct from
   which model built the app.
 
+## Milestone 7 (Plan and sessions — live run)
+
+- **Status: GREEN — acceptance test passes against real infra
+  (2026-07-07).** `scripts/milestone7-plan.ts`, 12/12 checks against a
+  real Google Sheet + real Postgres:
+  - **Dates/deadlines from the constants (section 6.1).** `planQuarters`
+    returns the four statutory quarterly deadlines (7 Aug / 7 Nov / 7 Feb
+    / 7 May) and `planAnnual` the 31 Jan / 31 Jul dates, with correct
+    past/current/upcoming status relative to a given "today".
+  - **Up-next counts match the underlying data (section 12.7).**
+    `upNextChecklist` derives import/duplicates/triage/revenue/export
+    counts straight from the workbook read back from the real sheet — all
+    match the seeded canonical ledger.
+  - **Catch-up resumes from the TRUE checkpoint.** After a partial scan
+    wrote real `scan_checkpoints`, `catchUpResumePoint` computed the
+    resume month (2025-10) from those rows, and the scan orchestrator then
+    resumed from **exactly** that month — the same 8 outstanding months
+    the Plan view promised. Plan-view and orchestrator agree by
+    construction: both treat only `status === "done"` as done (a
+    `partial` month is re-run), so what the screen shows is where the scan
+    actually picks up.
+- **New `src/lib/plan/plan-view.ts` is the single source of truth.** The
+  Plan route (`plan/page.tsx`) previously computed quarters and the
+  up-next checklist inline; that logic moved into the tested module and
+  the route now consumes it (adding only presentation — date labels, fill
+  %, per-quarter counts). Removes the drift risk of two copies. The route
+  still reads from the dev-seed for now (see cross-cutting note below);
+  the catch-up card's live resume state needs real Postgres checkpoints,
+  so it stays static copy in the dev-seed preview and comes alive only
+  once the screen is wired to the real backend.
+- **Timezone bug caught in the script (not the engine): `toISOString()`
+  is a trap for local dates.** The first milestone-7 run failed two
+  deadline checks — `new Date(2026, 7, 7)` (7 Aug, local midnight) printed
+  as `2026-08-06` because `Date.prototype.toISOString()` converts to UTC,
+  and in BST (UTC+1) local midnight is the previous day in UTC. Only the
+  summer-time months (Aug/May/Jul) shifted; GMT months (Nov/Feb/Jan)
+  were unaffected — the tell-tale DST signature. The engine was correct
+  all along (its offline test compares Date objects directly). Fixed the
+  script to use the project's own timezone-safe `formatIsoDate` (local
+  components, never UTC) — exactly the helper that exists for this reason.
+  A reminder to never reach for `toISOString().slice(0,10)` on a
+  local-constructed date anywhere in this codebase.
+
 ## Milestone 6 (Duplicates, Revenue, Data, Export — live run)
 
 - **Status: GREEN — acceptance test passes against real infra

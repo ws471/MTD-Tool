@@ -44,8 +44,16 @@ section 14.3):
   passes via `npx tsx scripts/milestone6-checks.ts`. (The QuickBooks CSV
   path stays AMBER — format unverified, tracked separately.) See
   DECISIONS.md "Milestone 6".
-- **Milestone 7 and the section 13 E2E gate — not started.** These need
-  Plan/session state (7) and the full scripted gate with teardown (13).
+- **Milestone 7 (Plan and sessions) — green.** Quarterly and annual
+  renderings show the correct dates/deadlines from the constants, the
+  Up-next checklist counts match the workbook data, and the catch-up card
+  resumes from the true `scan_checkpoints` state — the resume month the
+  Plan view promises is exactly where the scan orchestrator picks up.
+  Section 12.7 acceptance test passes via `npx tsx scripts/milestone7-plan.ts`.
+  See DECISIONS.md "Milestone 7".
+- **Section 13 E2E gate — not started.** The full scripted run
+  (sign in → onboard → import → scan → duplicates → triage → revenue →
+  export, asserting the figures twice from clean state) plus teardown.
   The eight UI screens are also still wired to the in-memory dev-seed;
   rewiring them to the real backend is a separate cross-cutting task.
   Live-mailbox IMAP testing (the real `ImapMailAccount`) waits for a
@@ -56,7 +64,7 @@ section 14.3):
 ```bash
 npm install
 npm run fixtures:generate   # regenerates fixtures/ — already committed, only needed if you edit scripts/generate-fixtures.ts
-npm test                    # 139 tests
+npm test                    # 153 tests
 npm run typecheck
 npm run lint
 npm run dev                 # http://localhost:3000 — UI backed by the fixture-seeded in-memory workbook

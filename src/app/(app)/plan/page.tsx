@@ -1,8 +1,6 @@
 import { getDevState } from "@/lib/dev/seed";
-import { gridToTransactions, gridToVendorRules } from "@/lib/workbook/rows";
-import { groupBySupplier } from "@/lib/triage/group";
-import { runPreflight } from "@/lib/export/preflight";
-import { quarterWindows } from "@/lib/tax/engine";
+import { gridToTransactions, gridToRevenue, gridToVendorRules } from "@/lib/workbook/rows";
+import { planQuarters, upNextChecklist, type UpNextStep } from "@/lib/plan/plan-view";
 import { PlanYearTimeline } from "./PlanYearTimeline";
 
 const SELECTED_TAX_YEAR = "2026-27";
@@ -14,75 +12,57 @@ function formatDate(d: Date): string {
   return `${day} ${month}`;
 }
 
+/** Human-readable detail line for each Up-next step (presentation only; counts come from the module). */
+function stepDetail(step: UpNextStep): string {
+  switch (step.key) {
+    case "import":
+      return `${step.count} items imported`;
+    case "duplicates":
+      return step.count > 0 ? `${step.count} pairs to review` : "All pairs resolved";
+    case "triage":
+      return step.count > 0 ? `${step.count} suppliers undecided` : "Everything sorted";
+    case "revenue":
+      return `${step.count} entries recorded`;
+    case "export":
+      return step.done ? "Ready to file" : `${step.count} items still unsorted`;
+  }
+}
+
 export default async function PlanPage() {
   const { store, spreadsheetId } = await getDevState();
-  const grid = await store.readTab(spreadsheetId, "transactions");
-  const transactions = gridToTransactions(grid);
-  const vendorRulesGrid = await store.readTab(spreadsheetId, "vendor_rules");
-  const vendorRules = gridToVendorRules(vendorRulesGrid);
+  const transactions = gridToTransactions(await store.readTab(spreadsheetId, "transactions"));
+  const revenue = gridToRevenue(await store.readTab(spreadsheetId, "revenue"));
+  const vendorRules = gridToVendorRules(await store.readTab(spreadsheetId, "vendor_rules"));
 
   const yearTransactions = transactions.filter((t) => t.tax_year === SELECTED_TAX_YEAR);
-  const windows = quarterWindows(SELECTED_TAX_YEAR);
 
-  const quarters = windows.map((w) => {
-    const count = yearTransactions.filter((t) => t.mtd_quarter === w.quarter).length;
-    const isNow = TODAY >= w.start && TODAY <= w.end;
-    const isPast = TODAY > w.end;
-    const daysUntilDeadline = Math.ceil((w.deadline.getTime() - TODAY.getTime()) / 86_400_000);
-    return {
-      quarter: w.quarter,
-      dateRange: `${formatDate(w.start)} - ${formatDate(w.end)}`,
-      deadline: w.deadline,
-      deadlineLabel: w.deadline.toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric" }),
-      count,
-      isNow,
-      fillPct: isPast || isNow ? 100 : 0,
-      dueClass: (daysUntilDeadline < 45 && daysUntilDeadline > 0 ? "soon" : isPast ? "ok" : "later") as
-        | "ok"
-        | "soon"
-        | "later",
-    };
-  });
+  // Quarter dates/deadlines/status come straight from the tested plan-view
+  // module (single source of truth with the milestone-7 acceptance test);
+  // this only adds presentation (date labels, fill %, count per quarter).
+  const quarters = planQuarters(SELECTED_TAX_YEAR, TODAY).map((q) => ({
+    quarter: q.quarter,
+    dateRange: `${formatDate(q.start)} - ${formatDate(q.end)}`,
+    deadline: q.deadline,
+    deadlineLabel: q.deadline.toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric" }),
+    count: yearTransactions.filter((t) => t.mtd_quarter === q.quarter).length,
+    isNow: q.status === "current",
+    fillPct: q.status === "upcoming" ? 0 : 100,
+    dueClass: (q.daysUntilDeadline < 45 && q.daysUntilDeadline > 0
+      ? "soon"
+      : q.status === "past"
+        ? "ok"
+        : "later") as "ok" | "soon" | "later",
+  }));
 
-  const groups = groupBySupplier(transactions);
-  const openDuplicates = new Set(
-    transactions.filter((t) => t.dup_group !== "" && t.dup_primary === "").map((t) => t.dup_group),
-  ).size;
-  const revenue = await store.readTab(spreadsheetId, "revenue");
-  const preflight = runPreflight(transactions, SELECTED_TAX_YEAR, "Q1", false);
+  const checklist = upNextChecklist(transactions, revenue, SELECTED_TAX_YEAR);
+  const undecidedSuppliers = checklist.find((s) => s.key === "triage")!.count;
 
-  const steps = [
-    {
-      key: "import",
-      label: "Import",
-      detail: `${transactions.length} items imported`,
-      state: transactions.length > 0 ? "done" : "now",
-    },
-    {
-      key: "duplicates",
-      label: "Duplicates",
-      detail: openDuplicates > 0 ? `${openDuplicates} pairs to review` : "All pairs resolved",
-      state: openDuplicates > 0 ? "now" : "done",
-    },
-    {
-      key: "triage",
-      label: "Triage",
-      detail: groups.length > 0 ? `${groups.length} suppliers undecided` : "Everything sorted",
-      state: groups.length > 0 ? "now" : "done",
-    },
-    {
-      key: "revenue",
-      label: "Revenue",
-      detail: `${revenue.length - 1} entries recorded`,
-      state: revenue.length > 1 ? "done" : "todo",
-    },
-    {
-      key: "export",
-      label: "Export",
-      detail: preflight.readyToFile ? "Ready to file" : `${preflight.unsortedCount} items still unsorted`,
-      state: preflight.readyToFile ? "done" : "todo",
-    },
-  ];
+  const steps = checklist.map((s) => ({
+    key: s.key,
+    label: s.label,
+    detail: stepDetail(s),
+    state: (s.done ? "done" : "todo") as "done" | "now" | "todo",
+  }));
   // First non-done step is "now", the rest after it are "todo".
   let seenNow = false;
   for (const s of steps) {
@@ -141,7 +121,7 @@ export default async function PlanPage() {
                   Start
                 </a>
               </div>
-              {groups.length > 0 && (
+              {undecidedSuppliers > 0 && (
                 <div className="sesscard">
                   <span className="si">
                     <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8">
@@ -150,7 +130,7 @@ export default async function PlanPage() {
                   </span>
                   <span>
                     <b>Sort suppliers</b>
-                    <small>{groups.length} suppliers remaining</small>
+                    <small>{undecidedSuppliers} suppliers remaining</small>
                   </span>
                   <a className="btn2" href="/triage">
                     Resume
