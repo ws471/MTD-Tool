@@ -58,20 +58,26 @@ export const SA103_BOXES_FOOTNOTE =
  */
 export function taxYearFormula(row: number, dateCol: string): string {
   const c = `${dateCol}${row}`;
+  // Leading "=" is REQUIRED: the Sheets values API stores a cell as a
+  // formula only if the string starts with "=" — without it the text
+  // "IF(...)" is stored literally and never evaluated. The in-memory fake
+  // doesn't evaluate formulas, so this was invisible offline; caught by
+  // milestone 6 against a real Sheet. See DECISIONS.md "Milestone 6".
   return (
-    `IF(${c}="","",IF(OR(MONTH(${c})>4,AND(MONTH(${c})=4,DAY(${c})>=6)),` +
+    `=IF(${c}="","",IF(OR(MONTH(${c})>4,AND(MONTH(${c})=4,DAY(${c})>=6)),` +
     `YEAR(${c})&"-"&RIGHT(YEAR(${c})+1,2),(YEAR(${c})-1)&"-"&RIGHT(YEAR(${c}),2)))`
   );
 }
 
 /**
  * Excel formula for the mtd_quarter column. Verbatim from
- * ledger-workbook-draft.xlsx transactions!R2 / revenue!K2.
+ * ledger-workbook-draft.xlsx transactions!R2 / revenue!K2 (with the
+ * leading "=" the Sheets values API requires — see taxYearFormula).
  */
 export function mtdQuarterFormula(row: number, dateCol: string): string {
   const c = `${dateCol}${row}`;
   return (
-    `IF(${c}="","",CHOOSE(MOD(MONTH(${c})-IF(DAY(${c})<6,1,0)-4,12)+1,` +
+    `=IF(${c}="","",CHOOSE(MOD(MONTH(${c})-IF(DAY(${c})<6,1,0)-4,12)+1,` +
     `"Q1","Q1","Q1","Q2","Q2","Q2","Q3","Q3","Q3","Q4","Q4","Q4"))`
   );
 }
@@ -88,7 +94,7 @@ export function mtdQuarterFormula(row: number, dateCol: string): string {
  */
 export function summaryBoxFormula(box: string, taxYear: string): string {
   return (
-    `SUMIFS(transactions!$E:$E,transactions!$I:$I,"business",` +
+    `=SUMIFS(transactions!$E:$E,transactions!$I:$I,"business",` +
     `transactions!$J:$J,${box},transactions!$Q:$Q,"${taxYear}",` +
     `transactions!$N:$N,"<>FALSE")`
   );
@@ -97,14 +103,14 @@ export function summaryBoxFormula(box: string, taxYear: string): string {
 /** Quarterly income/expense SUMIFS formulas, matching summary!B23:F26. */
 export function summaryQuarterIncomeFormula(taxYear: string, quarter: string): string {
   return (
-    `SUMIFS(revenue!$D:$D,revenue!$E:$E,"self_employment",` +
+    `=SUMIFS(revenue!$D:$D,revenue!$E:$E,"self_employment",` +
     `revenue!$J:$J,"${taxYear}",revenue!$K:$K,"${quarter}")`
   );
 }
 
 export function summaryQuarterExpenseFormula(taxYear: string, quarter: string): string {
   return (
-    `SUMIFS(transactions!$E:$E,transactions!$I:$I,"business",` +
+    `=SUMIFS(transactions!$E:$E,transactions!$I:$I,"business",` +
     `transactions!$Q:$Q,"${taxYear}",transactions!$R:$R,"${quarter}",` +
     `transactions!$N:$N,"<>FALSE")`
   );
@@ -112,5 +118,5 @@ export function summaryQuarterExpenseFormula(taxYear: string, quarter: string): 
 
 /** Other-income (dividends/interest/other) SUMIFS, matching summary!B31:C33. */
 export function summaryOtherIncomeFormula(type: string, taxYear: string): string {
-  return `SUMIFS(revenue!$D:$D,revenue!$E:$E,"${type}",revenue!$J:$J,"${taxYear}")`;
+  return `=SUMIFS(revenue!$D:$D,revenue!$E:$E,"${type}",revenue!$J:$J,"${taxYear}")`;
 }

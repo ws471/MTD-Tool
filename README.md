@@ -36,10 +36,19 @@ section 14.3):
   Neon Postgres + a real Google Sheet + the live Anthropic API via
   `npx tsx scripts/milestone5-scan.ts` (fixture mailbox stands in for
   IMAP, per section 14.3). See DECISIONS.md "Milestone 5".
-- **Milestones 6, 7 and the section 13 E2E gate — not started.** These
-  need the real Sheets/Postgres read-write paths behind the UI (6),
-  Plan/session state (7), and the full scripted gate with teardown (13).
-  Live-mailbox IMAP testing (the real `ImapMailAccount`) also waits for a
+- **Milestone 6 (Duplicates, Revenue, Data, Export) — green.** The app's
+  own figures equal the workbook's live summary formulas to the penny for
+  a quarterly and an annual period, duplicate suppression is reflected in
+  the live sheet totals, and the fixture invoice PDF is parsed by the live
+  Anthropic API to pre-fill a revenue entry. Section 12.6 acceptance test
+  passes via `npx tsx scripts/milestone6-checks.ts`. (The QuickBooks CSV
+  path stays AMBER — format unverified, tracked separately.) See
+  DECISIONS.md "Milestone 6".
+- **Milestone 7 and the section 13 E2E gate — not started.** These need
+  Plan/session state (7) and the full scripted gate with teardown (13).
+  The eight UI screens are also still wired to the in-memory dev-seed;
+  rewiring them to the real backend is a separate cross-cutting task.
+  Live-mailbox IMAP testing (the real `ImapMailAccount`) waits for a
   post-handover app password. Not claimed green.
 
 ## Running locally (offline slice)
@@ -47,7 +56,7 @@ section 14.3):
 ```bash
 npm install
 npm run fixtures:generate   # regenerates fixtures/ — already committed, only needed if you edit scripts/generate-fixtures.ts
-npm test                    # 132 tests
+npm test                    # 139 tests
 npm run typecheck
 npm run lint
 npm run dev                 # http://localhost:3000 — UI backed by the fixture-seeded in-memory workbook

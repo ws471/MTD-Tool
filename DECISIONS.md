@@ -23,6 +23,70 @@ Sonnet-executed, per user message 2026-07-07).
   cost rules (section 8). This is a running-cost decision, distinct from
   which model built the app.
 
+## Milestone 6 (Duplicates, Revenue, Data, Export — live run)
+
+- **Status: GREEN — acceptance test passes against real infra
+  (2026-07-07).** `scripts/milestone6-checks.ts` seeds a fresh workbook
+  with the canonical ledger (13 transactions + 5 revenue rows,
+  `canonical-ledger.fixture.ts`) and runs all 27 section-12.6 checks
+  against a **real Google Sheet + real Postgres + the live Anthropic
+  API**, all passing:
+  - **Export cross-check (the headline, section 5.1/12.6).** The app's own
+    figures (`computePeriodFigures`) equal the **sheet's own live summary
+    formulas** to the penny — annual 2025-26 (expenses £385, income
+    £13,200, profit £12,815), annual 2026-27, and quarterly Q1 for both
+    years. `summary-readback.ts` reads the sheet's computed formula values
+    back and `diffAgainstSheetSummary` compares.
+  - **Duplicates.** The Adobe email receipt + card line pair up (card line
+    = primary), and the confirmed-suppressed copy is excluded from the
+    live sheet total (box 16 = £152, not £211) — proving the summary
+    formula's `<>FALSE` clause works against real data.
+  - **Revenue.** The fixture invoice PDF, parsed by the **live**
+    `AnthropicInvoiceParser`, pre-fills a revenue entry (Orbital Systems,
+    PB-2026-014, £4,250) — confirming the Sonnet-class model reads a PDF
+    document block correctly.
+  - **Data / Pre-flight.** The snapshot round-trips; pre-flight reflects
+    the seeded flagged (Shell, Foshan) and unsorted (Screwfix) rows.
+  - **QuickBooks CSV.** Reported AMBER, not asserted — `QUICKBOOKS_FORMAT_STATUS`
+    stays `amber_unverified` until Will verifies the format (unchanged).
+- **Real production bug caught by the live cross-check: formulas were
+  written without a leading `=`.** `taxYearFormula`, `mtdQuarterFormula`,
+  the four `summary*Formula` helpers, and the inline `SUM(...)`/profit
+  formulas all returned bare `IF(...)`/`SUMIFS(...)` strings. The Google
+  Sheets values API stores a cell as a formula **only if the string starts
+  with `=`** — without it, every one of these was stored as literal text
+  and never evaluated. The consequence in production would have been
+  total: every workbook's entire summary tab, plus the tax_year and
+  mtd_quarter columns on every transaction/revenue row, would have been
+  inert text showing the formula source instead of a value. The in-memory
+  workbook fake stores and returns strings without evaluating them, so
+  every offline test passed regardless; nothing but a real Google Sheet
+  could surface this, and the milestone-6 app-vs-sheet cross-check did on
+  the first live run (every summary/period value came back 0). Fixed by
+  prefixing `=` in the six helpers (`schema.ts`) and the inline formulas
+  (`create.ts`); `create.test.ts`'s formula-shape assertion updated. This
+  is exactly the class of defect section 5.1's independent cross-check
+  exists to catch.
+- **Canonical ledger extracted to a shared fixture.** The 13-transaction /
+  5-revenue dataset (previously inline in `figures.test.ts`) moved to
+  `src/lib/export/canonical-ledger.fixture.ts`, imported by both the
+  offline regression test and the live milestone-6 script — one copy, so
+  the "to the penny" expectations can't drift between them.
+- **Real invoice-PDF parser built (section 6.7).** `AnthropicInvoiceParser`
+  (`src/lib/ai/anthropic-invoice-parser.ts`) sends the PDF as a base64
+  document block to `claude-sonnet-5` with a structured-output schema and
+  returns {client, invoiceNumber, date, total}. Offline the pre-fill
+  mapping is covered by a fixture parser (`invoice.test.ts`); the live
+  path is proven by the milestone-6 script. Only a *pre-fill* — every
+  field stays user-editable (section 6.7).
+- **Accepted test residue.** One orphan scan-target Sheet per run (URL
+  logged), same policy as milestones 1 and 5.
+- **Not yet done in milestone 6's scope:** the Data/Export/Duplicates/
+  Revenue **UI screens** are still wired to the in-memory dev-seed, not
+  this real backend. Milestone 6 proves the *logic + real read/write
+  paths* against live infra; rewiring the eight screens to real
+  auth/Postgres/Sheets is the separate cross-cutting task noted below.
+
 ## Milestone 5 (Email scan — orchestrator, persistence, live run)
 
 - **Status: GREEN — acceptance test passes against real infra

@@ -97,8 +97,8 @@ async function seedSummaryTab(store: WorkbookStore, spreadsheetId: string): Prom
   const firstBoxRow = totalRow - SA103_BOXES_SEED.length;
   rows.push([
     "Box 25  Total allowable expenses",
-    `SUM(B${firstBoxRow}:B${totalRow - 1})`,
-    `SUM(C${firstBoxRow}:C${totalRow - 1})`,
+    `=SUM(B${firstBoxRow}:B${totalRow - 1})`,
+    `=SUM(C${firstBoxRow}:C${totalRow - 1})`,
   ]);
   rows.push([]);
 
@@ -118,11 +118,11 @@ async function seedSummaryTab(store: WorkbookStore, spreadsheetId: string): Prom
   const quarterLastRow = rows.length;
   rows.push([
     "Year total",
-    `SUM(B${quarterFirstRow}:B${quarterLastRow})`,
-    `SUM(C${quarterFirstRow}:C${quarterLastRow})`,
+    `=SUM(B${quarterFirstRow}:B${quarterLastRow})`,
+    `=SUM(C${quarterFirstRow}:C${quarterLastRow})`,
     "",
-    `SUM(E${quarterFirstRow}:E${quarterLastRow})`,
-    `SUM(F${quarterFirstRow}:F${quarterLastRow})`,
+    `=SUM(E${quarterFirstRow}:E${quarterLastRow})`,
+    `=SUM(F${quarterFirstRow}:F${quarterLastRow})`,
   ]);
   const yearTotalRow = rows.length;
   rows.push([]);
@@ -136,8 +136,8 @@ async function seedSummaryTab(store: WorkbookStore, spreadsheetId: string): Prom
 
   rows.push([
     "Trade profit (income minus Box 25)",
-    `B${yearTotalRow}-B${totalRow}`,
-    `E${yearTotalRow}-C${totalRow}`,
+    `=B${yearTotalRow}-B${totalRow}`,
+    `=E${yearTotalRow}-C${totalRow}`,
   ]);
 
   await store.appendRows(spreadsheetId, "summary", rows);

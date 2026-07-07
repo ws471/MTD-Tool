@@ -1,76 +1,19 @@
 import { describe, it, expect } from "vitest";
 import { computePeriodFigures, expensesByBoxForYear, incomeForYear } from "./figures";
-import { buildTransactionRow, buildRevenueRow } from "@/lib/workbook/rows";
 import { SA103_BOXES_SEED } from "@/lib/workbook/schema";
-import type { TransactionRow, RevenueRow } from "@/lib/workbook/types";
+import { canonicalTransactions, canonicalRevenue } from "./canonical-ledger.fixture";
 
 /**
- * Reconstructs the exact 13 transactions and 5 revenue rows seeded in
- * ledger-workbook-draft.xlsx (transactions t001-t013, revenue r001-r005),
- * with Excel serial dates converted to ISO. Every expected figure below
+ * The canonical 13 transactions + 5 revenue rows (canonical-ledger.fixture
+ * — shared with the live milestone-6 script). Every expected figure below
  * is copied verbatim from the workbook's own summary tab (rows 5-35),
  * computed independently by hand against the workbook's SUMIFS formulas
  * before this test was written — this is the section 5.1 / 12.6 "app
  * totals equal the workbook summary formulas to the penny" check, run
  * against the canonical source rather than a live sheet.
  */
-function tx(overrides: Partial<Parameters<typeof buildTransactionRow>[0]>): TransactionRow {
-  const built = buildTransactionRow({
-    date: "2025-01-01",
-    description: "",
-    vendor: "",
-    amount: "0",
-    currency: "GBP",
-    source: "statement",
-    source_ref: "",
-    status: "unprocessed",
-    sa103_box: "",
-    needs_review: "FALSE",
-    review_notes: "",
-    dup_group: "",
-    dup_primary: "",
-    classifier: "",
-    ...overrides,
-  });
-  return built;
-}
-
-function rev(overrides: Partial<Parameters<typeof buildRevenueRow>[0]>): RevenueRow {
-  return buildRevenueRow({
-    date: "2025-01-01",
-    description: "",
-    amount: "0",
-    type: "self_employment",
-    source: "manual",
-    source_ref: "",
-    reference: "",
-    ...overrides,
-  });
-}
-
-const transactions: TransactionRow[] = [
-  tx({ date: "2025-06-12", description: "Creative Cloud subscription", vendor: "Adobe", amount: "59", source: "email", source_ref: "msg_18f2a", status: "business", sa103_box: "16", classifier: "rules" }),
-  tx({ date: "2025-06-13", description: "ADOBE SYSTEMS", vendor: "Adobe", amount: "59", source: "statement", source_ref: "Amex_Jun25.csv:41", status: "business", sa103_box: "16", dup_group: "d01", dup_primary: "TRUE", classifier: "rules" }),
-  tx({ date: "2025-06-12", description: "Creative Cloud receipt (email copy)", vendor: "Adobe", amount: "59", source: "email", source_ref: "msg_18f2b", status: "business", sa103_box: "16", dup_group: "d01", dup_primary: "FALSE", classifier: "rules" }),
-  tx({ date: "2025-07-02", description: "Claude Pro subscription", vendor: "Anthropic", amount: "18", source: "statement", source_ref: "Amex_Jul25.csv:12", status: "business", sa103_box: "16", classifier: "rules" }),
-  tx({ date: "2025-08-19", description: "Weekly shop", vendor: "Tesco", amount: "84.2", source: "statement", source_ref: "Starling_Aug25.csv:88", status: "personal", classifier: "rules" }),
-  tx({ date: "2025-09-04", description: "Laser-cut parts order 4821", vendor: "OSH Cut", amount: "148.8", source: "email", source_ref: "msg_1a01c", status: "business", sa103_box: "12", classifier: "ai" }),
-  tx({ date: "2025-11-21", description: "Diesel, T5", vendor: "Shell", amount: "71.4", source: "statement", source_ref: "Bcard_Nov25.csv:19", status: "business", sa103_box: "14", needs_review: "TRUE", review_notes: "Slovenia trip, part business?", classifier: "manual" }),
-  tx({ date: "2026-01-05", description: "M3 fastener assortment", vendor: "Amazon", amount: "12.8", source: "statement", source_ref: "Amex_Jan26.csv:7", status: "business", sa103_box: "12", classifier: "manual" }),
-  tx({ date: "2026-01-08", description: "Lego Technic set", vendor: "Amazon", amount: "64.99", source: "statement", source_ref: "Bcard_Jan26.csv:3", status: "personal", classifier: "manual" }),
-  tx({ date: "2026-02-24", description: "Vercel Pro plan", vendor: "Vercel", amount: "16", source: "statement", source_ref: "Amex_Feb26.csv:22", status: "business", sa103_box: "16", classifier: "rules" }),
-  tx({ date: "2026-04-10", description: "Midjourney standard plan (via PayPal)", vendor: "Midjourney", amount: "23.5", source: "email", source_ref: "msg_1c44d", status: "business", sa103_box: "16", classifier: "rules" }),
-  tx({ date: "2026-05-16", description: "Sample freight, balustrade", vendor: "Foshan Homelive", amount: "186", source: "email", source_ref: "msg_1d02e", status: "not_sure", needs_review: "TRUE", review_notes: "Freight quote, check final invoice", classifier: "ai" }),
-  tx({ date: "2026-06-02", description: "Workshop fixings", vendor: "Screwfix", amount: "42.1", source: "statement", source_ref: "Starling_Jun26.csv:31", status: "unprocessed" }),
-];
-
-const revenue: RevenueRow[] = [
-  rev({ date: "2025-05-22", description: "Orbital Systems, concept phase", amount: "4250", type: "self_employment", source: "invoice_pdf", source_ref: "PB-2025-006.pdf", reference: "PB-2025-006" }),
-  rev({ date: "2025-09-30", description: "PickleTile, sourcing deck", amount: "3800", type: "self_employment", source: "invoice_pdf", source_ref: "PB-2025-011.pdf", reference: "PB-2025-011" }),
-  rev({ date: "2026-01-15", description: "PickleTile, hardware programme", amount: "5150", type: "self_employment", source: "invoice_pdf", source_ref: "PB-2026-002.pdf", reference: "PB-2026-002" }),
-  rev({ date: "2026-04-06", description: "Savings interest 25-26", amount: "418.66", type: "uk_savings_interest", source: "manual", reference: "Starling saver" }),
-  rev({ date: "2026-05-22", description: "Orbital Systems, phase 2", amount: "4250", type: "self_employment", source: "invoice_pdf", source_ref: "PB-2026-014.pdf", reference: "PB-2026-014" }),
-];
+const transactions = canonicalTransactions();
+const revenue = canonicalRevenue();
 
 describe("figures — regression against ledger-workbook-draft.xlsx summary tab", () => {
   it("box 12 (other direct costs), 2025-26: workbook shows 161.6", () => {
