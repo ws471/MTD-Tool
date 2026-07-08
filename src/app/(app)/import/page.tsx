@@ -1,10 +1,10 @@
-import { getDevState } from "@/lib/dev/seed";
+import { requireWorkbookContext } from "@/lib/app/context";
 import { gridToTransactions } from "@/lib/workbook/rows";
 
 const MONTHS = ["Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec", "Jan", "Feb", "Mar"];
 
 export default async function ImportPage() {
-  const { store, spreadsheetId } = await getDevState();
+  const { store, spreadsheetId } = await requireWorkbookContext();
   const grid = await store.readTab(spreadsheetId, "transactions");
   const transactions = gridToTransactions(grid);
 
@@ -43,15 +43,15 @@ export default async function ImportPage() {
               <input className="inp" defaultValue="Today" readOnly />
             </div>
           </div>
-          <button className="btn hot" disabled title="Live scanning needs Google/IMAP credentials (see DECISIONS.md)">
+          <button className="btn hot" disabled title="Scan trigger UI not built yet — the real orchestrator exists and is proven against live infra (see DECISIONS.md, section 13 E2E gate), but no screen calls it yet">
             Scan
           </button>
         </div>
         <div className="card">
           <h2>Upload statements</h2>
           <div className="one">Any bank or card CSV, columns detected automatically</div>
-          <div className="drop">
-            <b>Drop CSV</b>or click to browse
+          <div className="drop" title="Upload UI not built yet — the real import pipeline exists and is proven against live infra, but no screen calls it yet">
+            <b>Drop CSV</b>or click to browse (coming soon)
           </div>
         </div>
       </div>

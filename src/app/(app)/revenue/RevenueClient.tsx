@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import { addManualRevenueAction } from "@/lib/dev/actions";
+import { addManualRevenueAction } from "@/lib/app/actions";
 import type { RevenueRow, RevenueType } from "@/lib/workbook/types";
 
 const TYPE_LABELS: Record<RevenueType, string> = {

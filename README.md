@@ -67,14 +67,27 @@ section 14.3):
   unhandled Postgres pool error that crashed the whole process, and a
   documented Sheets numeric-formatting quirk) — see DECISIONS.md
   "Section 13 end-to-end gate" for all five.
-- **Not yet done, deliberately out of the brief's own gate scope.** The
-  eight UI screens are still wired to the in-memory dev-seed, not this
-  real backend — rewiring them is a separate cross-cutting task, tracked
-  but not required by section 13's own acceptance test. Live-mailbox
-  IMAP testing (the real `ImapMailAccount`) waits for a post-handover
-  app password. Aggregator order-splitting is not exercised by the E2E
-  gate (not one of section 13's listed gate steps); it has its own
-  offline acceptance test (milestone 4).
+- **UI wired to the real backend — Plan, Duplicates, Triage, Revenue's
+  manual entry, Data, Export, and Settings.** Session-aware
+  (`src/lib/app/context.ts` + `src/middleware.ts`), backed by real
+  Postgres + real Google Sheets, verified live via a TEST_MODE session
+  in the browser preview (freshly onboarded real user renders correctly
+  empty; a manual revenue entry round-trips through the real Sheet;
+  sign-out actually clears the session). See DECISIONS.md "UI wired to
+  the real backend."
+- **Four flows deliberately NOT wired, by explicit instruction.** Search-
+  account connection, CSV upload with mapping preview, scan-trigger with
+  progress, and invoice-PDF upload-and-confirm — none of these have an
+  actual screen designed in the mockup or the brief (both specify the
+  underlying mechanism, never the layout), so this is paused for a
+  design pass before building them, rather than four bundled UI/UX
+  decisions made along the way. Their buttons/drop-zones are disabled
+  with copy reflecting that the screen isn't built, not that credentials
+  are missing. Live-mailbox IMAP testing (the real `ImapMailAccount`)
+  also waits on these, plus a post-handover app password. Aggregator
+  order-splitting is not exercised by the E2E gate (not one of section
+  13's listed gate steps); it has its own offline acceptance test
+  (milestone 4).
 
 ## Running locally (offline slice)
 

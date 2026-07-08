@@ -1,9 +1,9 @@
-import { getDevState } from "@/lib/dev/seed";
+import { requireWorkbookContext } from "@/lib/app/context";
 import { gridToTransactions, gridToVendorRules } from "@/lib/workbook/rows";
 import { DataClient } from "./DataClient";
 
 export default async function DataPage() {
-  const { store, spreadsheetId } = await getDevState();
+  const { store, spreadsheetId } = await requireWorkbookContext();
   const txGrid = await store.readTab(spreadsheetId, "transactions");
   const transactions = gridToTransactions(txGrid).slice(-100).reverse();
   const revenueGrid = await store.readTab(spreadsheetId, "revenue");

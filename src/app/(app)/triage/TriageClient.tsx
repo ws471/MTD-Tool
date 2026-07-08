@@ -6,7 +6,7 @@ import {
   undoSupplierDecisionAction,
   categoriseItemsAction,
   resolveFlaggedAction,
-} from "@/lib/dev/actions";
+} from "@/lib/app/actions";
 import type { Sa103BoxRow, TransactionRow } from "@/lib/workbook/types";
 
 interface SupplierGroupView {

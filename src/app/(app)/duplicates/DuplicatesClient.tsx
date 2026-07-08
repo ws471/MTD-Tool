@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import { confirmDuplicateAction, rejectDuplicateAction } from "@/lib/dev/actions";
+import { confirmDuplicateAction, rejectDuplicateAction } from "@/lib/app/actions";
 
 interface Member {
   sourceRef: string;

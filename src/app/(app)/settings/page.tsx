@@ -1,4 +1,16 @@
-export default function SettingsPage() {
+import { eq } from "drizzle-orm";
+import { requireWorkbookContext } from "@/lib/app/context";
+import { signOutAction } from "@/lib/app/actions";
+import { db } from "@/lib/db/client";
+import { taxYears, searchAccounts } from "@/lib/db/schema";
+
+export default async function SettingsPage() {
+  const { userId, email, name, spreadsheetId } = await requireWorkbookContext();
+  const years = await db.select().from(taxYears).where(eq(taxYears.userId, userId));
+  const accounts = await db.select().from(searchAccounts).where(eq(searchAccounts.userId, userId));
+  const initial = (name.trim()[0] ?? email[0] ?? "?").toUpperCase();
+  const sheetUrl = `https://docs.google.com/spreadsheets/d/${spreadsheetId}`;
+
   return (
     <>
       <div className="phead">
@@ -21,16 +33,18 @@ export default function SettingsPage() {
                 fontWeight: 600,
               }}
             >
-              W
+              {initial}
             </span>
             <span>
-              <b style={{ fontWeight: 500 }}>Will Soper</b>
+              <b style={{ fontWeight: 500 }}>{name}</b>
               <br />
-              <span style={{ fontSize: 12, color: "var(--ink-3)" }}>will@productandbrands.com</span>
+              <span style={{ fontSize: 12, color: "var(--ink-3)" }}>{email}</span>
             </span>
-            <button className="btn2" style={{ marginLeft: "auto" }} disabled title="Needs live Google OAuth">
-              Sign out
-            </button>
+            <form action={signOutAction} style={{ marginLeft: "auto" }}>
+              <button className="btn2" type="submit">
+                Sign out
+              </button>
+            </form>
           </div>
         </div>
         <div className="card">
@@ -48,25 +62,31 @@ export default function SettingsPage() {
           <h2>Tax years</h2>
           <div className="one">Basis is set per year and can be changed any time</div>
           <div style={{ display: "flex", flexDirection: "column", gap: 10 }}>
-            <div style={{ display: "flex", alignItems: "center", gap: 10 }}>
-              <b style={{ fontWeight: 500, minWidth: 74 }} className="num">
-                2025&ndash;26
-              </b>
-              <span style={{ display: "flex", gap: 6 }}>
-                <button className="chip sel">Annual</button>
-                <button className="chip">Quarterly MTD</button>
-              </span>
-            </div>
-            <div style={{ display: "flex", alignItems: "center", gap: 10 }}>
-              <b style={{ fontWeight: 500, minWidth: 74 }} className="num">
-                2026&ndash;27
-              </b>
-              <span style={{ display: "flex", gap: 6 }}>
-                <button className="chip">Annual</button>
-                <button className="chip sel">Quarterly MTD</button>
-              </span>
-            </div>
-            <button className="btn2" style={{ alignSelf: "flex-start", marginTop: 4 }} disabled>
+            {years.length === 0 ? (
+              <div style={{ fontSize: 12.5, color: "var(--ink-3)" }}>No tax years yet.</div>
+            ) : (
+              years.map((y) => (
+                <div key={y.id} style={{ display: "flex", alignItems: "center", gap: 10 }}>
+                  <b style={{ fontWeight: 500, minWidth: 74 }} className="num">
+                    {y.year}
+                  </b>
+                  <span style={{ display: "flex", gap: 6 }}>
+                    <button className={`chip${y.basis === "annual" ? " sel" : ""}`} disabled>
+                      Annual
+                    </button>
+                    <button className={`chip${y.basis === "quarterly" ? " sel" : ""}`} disabled>
+                      Quarterly MTD
+                    </button>
+                  </span>
+                </div>
+              ))
+            )}
+            <button
+              className="btn2"
+              style={{ alignSelf: "flex-start", marginTop: 4 }}
+              disabled
+              title="Add-tax-year UI not built yet"
+            >
               Add tax year
             </button>
           </div>
@@ -75,17 +95,32 @@ export default function SettingsPage() {
           <h2>Search accounts</h2>
           <div className="one">Email accounts scanned for expenses, added with app passwords</div>
           <div style={{ display: "flex", flexDirection: "column", gap: 9, fontSize: 13 }}>
-            <div style={{ display: "flex", alignItems: "center", gap: 10 }}>
-              <span style={{ width: 7, height: 7, borderRadius: "50%", background: "var(--sage-deep)" }} />
-              will@productandbrands.com
-              <span style={{ marginLeft: "auto", fontSize: 11.5, color: "var(--ink-3)" }}>fixture</span>
-            </div>
-            <div style={{ display: "flex", alignItems: "center", gap: 10 }}>
-              <span style={{ width: 7, height: 7, borderRadius: "50%", background: "var(--sage-deep)" }} />
-              will.personal@gmail.com
-              <span style={{ marginLeft: "auto", fontSize: 11.5, color: "var(--ink-3)" }}>fixture</span>
-            </div>
-            <button className="btn2" style={{ alignSelf: "flex-start", marginTop: 4 }} disabled title="Needs live IMAP credentials">
+            {accounts.length === 0 ? (
+              <div style={{ fontSize: 12.5, color: "var(--ink-3)" }}>
+                No search accounts connected yet.
+              </div>
+            ) : (
+              accounts.map((a) => (
+                <div key={a.id} style={{ display: "flex", alignItems: "center", gap: 10 }}>
+                  <span
+                    style={{
+                      width: 7,
+                      height: 7,
+                      borderRadius: "50%",
+                      background: a.status === "active" ? "var(--sage-deep)" : "var(--amber)",
+                    }}
+                  />
+                  {a.email}
+                  <span style={{ marginLeft: "auto", fontSize: 11.5, color: "var(--ink-3)" }}>{a.status}</span>
+                </div>
+              ))
+            )}
+            <button
+              className="btn2"
+              style={{ alignSelf: "flex-start", marginTop: 4 }}
+              disabled
+              title="Add-account UI not built yet — see DECISIONS.md"
+            >
               Add account
             </button>
           </div>
@@ -95,11 +130,11 @@ export default function SettingsPage() {
         <h2>Workbook</h2>
         <div className="one">Your Google Sheet, the live database behind everything</div>
         <div style={{ display: "flex", alignItems: "center", gap: 10, fontSize: 13 }}>
-          MTD Tool &middot; Will &middot; 2025&ndash;27 (in-memory dev workbook &mdash; see DECISIONS.md)
+          MTD Tool &middot; {name}
           <span style={{ marginLeft: "auto" }} />
-          <button className="btn2" disabled title="Needs live Google Sheets credentials">
+          <a className="btn2" href={sheetUrl} target="_blank" rel="noopener noreferrer">
             Open in Google Sheets
-          </button>
+          </a>
         </div>
       </div>
     </>

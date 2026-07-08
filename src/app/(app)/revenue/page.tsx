@@ -1,9 +1,9 @@
-import { getDevState } from "@/lib/dev/seed";
+import { requireWorkbookContext } from "@/lib/app/context";
 import { gridToRevenue } from "@/lib/workbook/rows";
 import { RevenueClient } from "./RevenueClient";
 
 export default async function RevenuePage() {
-  const { store, spreadsheetId } = await getDevState();
+  const { store, spreadsheetId } = await requireWorkbookContext();
   const grid = await store.readTab(spreadsheetId, "revenue");
   const revenue = gridToRevenue(grid);
 

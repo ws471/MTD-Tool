@@ -23,6 +23,100 @@ Sonnet-executed, per user message 2026-07-07).
   cost rules (section 8). This is a running-cost decision, distinct from
   which model built the app.
 
+## UI wired to the real backend (mechanical rewiring)
+
+- **Status: the six already-built, already-tested flows (Plan, Duplicates,
+  Triage, Revenue's manual entry, Data, Export) plus Settings and the
+  Import screen's read-only stats are wired to the real backend and
+  verified against real infra (2026-07-08).** Every `getDevState()` call
+  in `src/app/(app)/*/page.tsx` and `src/lib/dev/actions.ts` is replaced
+  by session-aware equivalents that resolve the signed-in user's REAL
+  workbook. Verified live: signed in via TEST_MODE, confirmed a freshly
+  onboarded real user renders a correctly-*empty* app (not broken —
+  £0/0-items everywhere, "Ready to file" since nothing is unsorted),
+  added a manual revenue entry through the real form, confirmed it
+  round-tripped through the real Sheet (reloaded the page, the full
+  server-formatted description was still there), confirmed Plan's count
+  updated across a full navigation, confirmed sign-out actually clears
+  the session (`/plan` redirects afterward), then tore the test
+  workspace down the same way the scripts do.
+- **Scope boundary, explicit.** Four flows are deliberately NOT touched
+  here: search-account connection, CSV upload with mapping preview,
+  scan-trigger with progress, and invoice-PDF upload-and-confirm. Checked
+  both the mockup (`mtd-tool-v6.html`) and the brief for all four before
+  starting — neither shows or specifies an actual screen for any of
+  them (mockup: a bare disabled button or drop-zone with no designed
+  interaction; brief: the underlying *mechanism* in prose — e.g. "show a
+  five-row preview for confirmation", section 6.3 — but never the
+  layout). Per Will's explicit call (2026-07-08): pause here and switch
+  to a stronger model before designing those four, rather than have
+  Sonnet decide four bundled, genuinely open UI/UX questions along the
+  way. The disabled buttons/drop-zones for these flows had their `title`
+  copy corrected — they previously blamed "missing credentials", which
+  is no longer true now that real auth/Sheets/Postgres exist; now they
+  say the screen itself isn't built yet.
+- **New `src/lib/app/context.ts`** — `requireWorkbookContext()`, the
+  production counterpart of `getDevState()`: reads the session cookie,
+  looks up `users.workbookId` in Postgres, returns a
+  `GoogleSheetsWorkbookStore` authed as the **service account** (section
+  3 — the user's own OAuth token is never stored past the sign-in
+  exchange). Redirects to `/api/auth/google` if there's no valid session.
+- **New `src/middleware.ts`** guards every `(app)` route centrally
+  (checks the session cookie's HMAC signature only — cheap, no DB
+  round-trip on every navigation; `requireWorkbookContext()` does the
+  full lookup server-side). One matcher list covers all eight routes
+  instead of repeating a guard in each page.
+- **New `src/lib/app/actions.ts`** mirrors `src/lib/dev/actions.ts`
+  function-for-function (same names, same orchestration pattern: thin
+  action → pure `lib/` function → `store.batchUpdateCells`/`appendRows`
+  → `revalidatePath`), swapping only the state-resolution call. Adds one
+  new action, `signOutAction` (clears the session cookie, redirects to
+  `/`, which middleware then bounces to sign-in since there's no session
+  left). `src/lib/dev/actions.ts` itself is untouched and still backs
+  nothing in production — kept for local preview without credentials.
+- **`Plan`'s "today" switched from a hardcoded demo date
+  (`new Date(2026, 6, 7)`) to `new Date()`** — the hardcoded date was a
+  dev-seed convenience matching this session's own "current date"
+  context; a real deployed app needs the actual current date to compute
+  quarter status/deadlines correctly.
+- **NavRail's footer** now shows the real signed-in user's email (one
+  line) instead of two hardcoded dev-fixture addresses (the
+  productandbrands/personal account split was dev-seed-specific,
+  standing in for two connected search accounts that don't exist for a
+  real user until the deferred search-account flow is built).
+
+### Two real bugs found wiring this up, both live-infra-only
+
+1. **`node:crypto` unhandled in the Edge runtime (`src/middleware.ts`).**
+   Next.js middleware runs on the Edge runtime by default, which doesn't
+   bundle Node built-ins the way a normal server route does. The dev
+   server 500'd the first time middleware actually ran a real request,
+   with `UnhandledSchemeError: Reading from "node:crypto" is not handled
+   by plugins`, since `verifySessionCookieValue`'s
+   `createHmac`/`timingSafeEqual` need real Node crypto. Fixed with
+   `export const config = { ..., runtime: "nodejs" }` — Node.js
+   middleware runtime is stable as of Next.js 15.2+ (this project is on
+   15.5.20) — rather than reimplementing HMAC verification against the
+   Edge-compatible Web Crypto subset for no real benefit.
+2. **TLS certificate verification failing from the Next.js dev server's
+   Node process specifically, not from direct script invocation.**
+   `POST /api/auth/test-mode` 500'd with `unable to verify the first
+   certificate` calling `oauth2.googleapis.com` — despite the exact same
+   `exchangeRefreshTokenForIdentity` code succeeding repeatedly from
+   `npx tsx scripts/*.ts` runs (milestones 1/5/6/7, the E2E gate). This
+   points to a machine-local TLS-intercepting layer (common on managed
+   Windows machines — antivirus HTTPS scanning, a corporate proxy) whose
+   root CA isn't in Node's bundled Mozilla CA store but IS in the OS
+   trust store, and something about how `.claude/launch.json`'s spawned
+   process resolves certs differs from a directly-invoked `tsx` process.
+   Fixed by changing the `dev` launch config's `runtimeExecutable`/
+   `runtimeArgs` to set `NODE_OPTIONS=--use-system-ca` before starting
+   `npm run dev` (Node's flag for trusting the OS certificate store,
+   suggested directly by the error message). Local-machine-specific;
+   flagging here in case a real deployment ever hits the same class of
+   error for a different reason (it shouldn't — Vercel's environment has
+   no such interception layer).
+
 ## Section 13 end-to-end gate
 
 - **Status: GREEN — build complete per section 13 (2026-07-08).**

@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import { generateExportCsvAction } from "@/lib/dev/actions";
+import { generateExportCsvAction } from "@/lib/app/actions";
 import type { PeriodFigures } from "@/lib/export/figures";
 import type { PreflightResult } from "@/lib/export/preflight";
 import type { Sa103BoxRow } from "@/lib/workbook/types";

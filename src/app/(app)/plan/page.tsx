@@ -1,10 +1,9 @@
-import { getDevState } from "@/lib/dev/seed";
+import { requireWorkbookContext } from "@/lib/app/context";
 import { gridToTransactions, gridToRevenue, gridToVendorRules } from "@/lib/workbook/rows";
 import { planQuarters, upNextChecklist, type UpNextStep } from "@/lib/plan/plan-view";
 import { PlanYearTimeline } from "./PlanYearTimeline";
 
 const SELECTED_TAX_YEAR = "2026-27";
-const TODAY = new Date(2026, 6, 7); // 7 Jul 2026 — matches the session's "current date" context
 
 function formatDate(d: Date): string {
   const day = d.getDate();
@@ -29,7 +28,7 @@ function stepDetail(step: UpNextStep): string {
 }
 
 export default async function PlanPage() {
-  const { store, spreadsheetId } = await getDevState();
+  const { store, spreadsheetId } = await requireWorkbookContext();
   const transactions = gridToTransactions(await store.readTab(spreadsheetId, "transactions"));
   const revenue = gridToRevenue(await store.readTab(spreadsheetId, "revenue"));
   const vendorRules = gridToVendorRules(await store.readTab(spreadsheetId, "vendor_rules"));
@@ -39,7 +38,7 @@ export default async function PlanPage() {
   // Quarter dates/deadlines/status come straight from the tested plan-view
   // module (single source of truth with the milestone-7 acceptance test);
   // this only adds presentation (date labels, fill %, count per quarter).
-  const quarters = planQuarters(SELECTED_TAX_YEAR, TODAY).map((q) => ({
+  const quarters = planQuarters(SELECTED_TAX_YEAR, new Date()).map((q) => ({
     quarter: q.quarter,
     dateRange: `${formatDate(q.start)} - ${formatDate(q.end)}`,
     deadline: q.deadline,

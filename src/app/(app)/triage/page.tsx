@@ -1,10 +1,10 @@
-import { getDevState } from "@/lib/dev/seed";
+import { requireWorkbookContext } from "@/lib/app/context";
 import { gridToTransactions, gridToSa103Boxes } from "@/lib/workbook/rows";
 import { groupBySupplier } from "@/lib/triage/group";
 import { TriageClient } from "./TriageClient";
 
 export default async function TriagePage() {
-  const { store, spreadsheetId } = await getDevState();
+  const { store, spreadsheetId } = await requireWorkbookContext();
   const grid = await store.readTab(spreadsheetId, "transactions");
   const transactions = gridToTransactions(grid);
   const boxesGrid = await store.readTab(spreadsheetId, "sa103_boxes");

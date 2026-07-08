@@ -7,6 +7,7 @@ import { Logo } from "./Logo";
 interface NavRailProps {
   duplicatesCount: number;
   triageCount: number;
+  email: string;
 }
 
 const NAV_ITEMS = [
@@ -68,7 +69,7 @@ const ICONS: Record<string, React.ReactNode> = {
   ),
 };
 
-export function NavRail({ duplicatesCount, triageCount }: NavRailProps) {
+export function NavRail({ duplicatesCount, triageCount, email }: NavRailProps) {
   const pathname = usePathname();
   const counts = { duplicatesCount, triageCount };
 
@@ -100,11 +101,7 @@ export function NavRail({ duplicatesCount, triageCount }: NavRailProps) {
         Settings
       </Link>
 
-      <div className="foot">
-        will@productandbrands
-        <br />
-        will.personal@gmail
-      </div>
+      <div className="foot">{email}</div>
     </nav>
   );
 }

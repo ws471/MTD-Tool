@@ -1,4 +1,4 @@
-import { getDevState } from "@/lib/dev/seed";
+import { requireWorkbookContext } from "@/lib/app/context";
 import { gridToTransactions, gridToRevenue, gridToSa103Boxes } from "@/lib/workbook/rows";
 import { computePeriodFigures } from "@/lib/export/figures";
 import { runPreflight } from "@/lib/export/preflight";
@@ -9,7 +9,7 @@ import { ExportClient } from "./ExportClient";
 const SELECTED_TAX_YEAR = "2026-27";
 
 export default async function ExportPage() {
-  const { store, spreadsheetId } = await getDevState();
+  const { store, spreadsheetId } = await requireWorkbookContext();
   const transactions = gridToTransactions(await store.readTab(spreadsheetId, "transactions"));
   const revenue = gridToRevenue(await store.readTab(spreadsheetId, "revenue"));
   const boxes = gridToSa103Boxes(await store.readTab(spreadsheetId, "sa103_boxes")).filter((b) => b.box !== "");

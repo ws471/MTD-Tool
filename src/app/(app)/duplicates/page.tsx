@@ -1,9 +1,9 @@
-import { getDevState } from "@/lib/dev/seed";
+import { requireWorkbookContext } from "@/lib/app/context";
 import { gridToTransactions } from "@/lib/workbook/rows";
 import { DuplicatesClient } from "./DuplicatesClient";
 
 export default async function DuplicatesPage() {
-  const { store, spreadsheetId } = await getDevState();
+  const { store, spreadsheetId } = await requireWorkbookContext();
   const grid = await store.readTab(spreadsheetId, "transactions");
   const transactions = gridToTransactions(grid);
 
