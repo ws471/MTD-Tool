@@ -122,10 +122,17 @@ export function isLikelyMarketing(message: MailMessage): boolean {
   const text = `${message.subject}\n${message.bodyText}`.toLowerCase();
   if (/unsubscribe|view (this|in browser)/i.test(text)) return true;
 
+  // Standalone (no unsubscribe text needed) only for prefixes that
+  // specifically imply promotional content. "no-reply"/"hello" were
+  // dropped from this list — found live: no-reply@ is an extremely common
+  // *transactional* sender pattern too (e.g. no-reply@spotify.com sending
+  // a genuine payment receipt), so using it as a standalone marketing
+  // signal produced false positives on real receipts. Every fixture
+  // marketing message already has "unsubscribe" text and is still caught
+  // by the check above; this list only needs to catch marketing that
+  // lacks that text.
   const localPart = (message.from.split("@")[0] ?? "").toLowerCase();
-  return /^(newsletter|no-?reply|updates?|digest|hello|offers?|news|deals|marketing|promo)/.test(
-    localPart,
-  );
+  return /^(newsletter|updates?|digest|offers?|news|deals|marketing|promo)/.test(localPart);
 }
 
 function domainOf(address: string): string {
@@ -275,10 +282,24 @@ export async function runScanPipeline(
  * simple pattern scan sufficient for the fixture set; a real
  * implementation would apply the template's other field-location hints
  * to the message body (see DECISIONS.md).
+ *
+ * Prefers an amount on the same line as "total" (e.g. "Order total: GBP
+ * 34.30") over the first GBP/£ amount anywhere in the body — found live:
+ * a multi-line-item order confirmation lists each line item's price
+ * before the total, and the naive first-match picked the first line
+ * item's amount instead of the order's actual total (msg_amazon_order_
+ * 204777: matched £21.50, the digital calipers, not the £34.30 total).
+ * Falls back to the first amount anywhere when no "total" line exists
+ * (single-amount receipts, e.g. Anthropic's "payment of GBP 18.00").
  */
+function extractAmount(bodyText: string): number | null {
+  const totalMatch = /total[^\n]*?(?:GBP|£)\s?([\d,]+\.\d{2})/i.exec(bodyText);
+  const amountMatch = totalMatch ?? /(?:GBP|£)\s?([\d,]+\.\d{2})/i.exec(bodyText);
+  return amountMatch?.[1] ? Number(amountMatch[1].replace(/,/g, "")) : null;
+}
+
 function extractWithTemplate(message: MailMessage, template: ExtractionTemplate): ExtractedField {
-  const amountMatch = /(?:GBP|£)\s?([\d,]+\.\d{2})/i.exec(message.bodyText);
-  const amount = amountMatch?.[1] ? Number(amountMatch[1].replace(/,/g, "")) : null;
+  const amount = extractAmount(message.bodyText);
   return {
     id: message.id,
     isTransactional: true,

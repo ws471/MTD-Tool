@@ -19,7 +19,7 @@ section 14.3):
   standing in for IMAP), the aggregator/duplicates/triage/revenue/export
   logic, and all eight UI screens (wired to real business logic via an
   in-memory dev-seed built from the fixtures — see "Running locally"
-  below). 125 tests passing, clean typecheck, 0 lint errors.
+  below). 153 tests passing, clean typecheck, 0 lint errors.
 - **Milestone 1 (Foundation) — green.** Auth (Google OAuth interactive +
   TEST_MODE headless path), the Postgres schema pushed to the real Neon
   database, and per-user workbook creation in the user's own Drive with
@@ -51,13 +51,30 @@ section 14.3):
   Plan view promises is exactly where the scan orchestrator picks up.
   Section 12.7 acceptance test passes via `npx tsx scripts/milestone7-plan.ts`.
   See DECISIONS.md "Milestone 7".
-- **Section 13 E2E gate — not started.** The full scripted run
-  (sign in → onboard → import → scan → duplicates → triage → revenue →
-  export, asserting the figures twice from clean state) plus teardown.
-  The eight UI screens are also still wired to the in-memory dev-seed;
-  rewiring them to the real backend is a separate cross-cutting task.
-  Live-mailbox IMAP testing (the real `ImapMailAccount`) waits for a
-  post-handover app password. Not claimed green.
+- **Section 13 end-to-end gate — GREEN. Build complete per the brief's
+  own definition.** The full scripted run (sign in → onboard → add the
+  mocked mail account → import all three CSVs → full scan → resolve
+  duplicates → triage everything by rules plus scripted decisions →
+  revenue from the fixture invoice plus one manual entry → assert
+  Export figures against the expected-outcome tables and the workbook's
+  own summary formulas) passes **twice consecutively from clean state**,
+  with identical figures both times, against real Google OAuth/Sheets,
+  real Neon Postgres, and the live Anthropic API. Run via
+  `npx tsx scripts/e2e-gate.ts`. Building this gate surfaced and fixed
+  five real bugs invisible to every offline test (a marketing-detection
+  false-positive that silently dropped real receipts, a wrong-amount
+  extraction bug on multi-item orders, a Sheets API rate limit, an
+  unhandled Postgres pool error that crashed the whole process, and a
+  documented Sheets numeric-formatting quirk) — see DECISIONS.md
+  "Section 13 end-to-end gate" for all five.
+- **Not yet done, deliberately out of the brief's own gate scope.** The
+  eight UI screens are still wired to the in-memory dev-seed, not this
+  real backend — rewiring them is a separate cross-cutting task, tracked
+  but not required by section 13's own acceptance test. Live-mailbox
+  IMAP testing (the real `ImapMailAccount`) waits for a post-handover
+  app password. Aggregator order-splitting is not exercised by the E2E
+  gate (not one of section 13's listed gate steps); it has its own
+  offline acceptance test (milestone 4).
 
 ## Running locally (offline slice)
 

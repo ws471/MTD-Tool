@@ -4,6 +4,32 @@ import type { WorkbookTab } from "./types";
 import type { CellUpdate, WorkbookStore } from "./store";
 import { taxYearFormula, mtdQuarterFormula } from "./schema";
 
+function sleep(ms: number): Promise<void> {
+  return new Promise((resolve) => setTimeout(resolve, ms));
+}
+
+/**
+ * Retries a Sheets API call on 429 rate-limit responses with exponential
+ * backoff (2s, 4s, 8s, 16s, 32s — 5 retries, ~62s total). The Sheets API's
+ * write-request quota is per MINUTE per user (found live: a busy import +
+ * scan + triage session comfortably exceeds it, and the googleapis client's
+ * own built-in retry backs off too briefly to clear a per-minute window).
+ * Any other error rethrows immediately — this is purely a rate-limit
+ * accommodation, not a general retry-everything policy.
+ */
+async function withRateLimitRetry<T>(fn: () => Promise<T>): Promise<T> {
+  const delays = [2000, 4000, 8000, 16000, 32000];
+  for (let attempt = 0; ; attempt++) {
+    try {
+      return await fn();
+    } catch (err) {
+      const status = (err as { status?: number; code?: number })?.status ?? (err as { code?: number })?.code;
+      if (status !== 429 || attempt >= delays.length) throw err;
+      await sleep(delays[attempt]!);
+    }
+  }
+}
+
 /**
  * Tabs whose last two columns are the tax_year / mtd_quarter live
  * formulas (section 5.1), keyed by the column letter holding the date.
@@ -34,16 +60,18 @@ export class GoogleSheetsWorkbookStore implements WorkbookStore {
   }
 
   async createSpreadsheet(title: string): Promise<string> {
-    const res = await this.sheets.spreadsheets.create({
-      requestBody: { properties: { title } },
-    });
+    const res = await withRateLimitRetry(() =>
+      this.sheets.spreadsheets.create({
+        requestBody: { properties: { title } },
+      }),
+    );
     const id = res.data.spreadsheetId;
     if (!id) throw new Error("Sheets API did not return a spreadsheetId");
     return id;
   }
 
   async ensureTabs(spreadsheetId: string, tabs: WorkbookTab[]): Promise<void> {
-    const meta = await this.sheets.spreadsheets.get({ spreadsheetId });
+    const meta = await withRateLimitRetry(() => this.sheets.spreadsheets.get({ spreadsheetId }));
     const existing = new Set((meta.data.sheets ?? []).map((s) => s.properties?.title));
     const missing = tabs.filter((t) => !existing.has(t));
 
@@ -62,20 +90,24 @@ export class GoogleSheetsWorkbookStore implements WorkbookStore {
     }
 
     if (requests.length > 0) {
-      await this.sheets.spreadsheets.batchUpdate({
-        spreadsheetId,
-        requestBody: { requests },
-      });
+      await withRateLimitRetry(() =>
+        this.sheets.spreadsheets.batchUpdate({
+          spreadsheetId,
+          requestBody: { requests },
+        }),
+      );
     }
   }
 
   async writeHeaderRow(spreadsheetId: string, tab: WorkbookTab, headers: string[]): Promise<void> {
-    await this.sheets.spreadsheets.values.update({
-      spreadsheetId,
-      range: `${tab}!A1`,
-      valueInputOption: "RAW",
-      requestBody: { values: [headers] },
-    });
+    await withRateLimitRetry(() =>
+      this.sheets.spreadsheets.values.update({
+        spreadsheetId,
+        range: `${tab}!A1`,
+        valueInputOption: "RAW",
+        requestBody: { values: [headers] },
+      }),
+    );
   }
 
   /**
@@ -86,13 +118,15 @@ export class GoogleSheetsWorkbookStore implements WorkbookStore {
   async appendRows(spreadsheetId: string, tab: WorkbookTab, rows: string[][]): Promise<void> {
     if (rows.length === 0) return;
 
-    const appendRes = await this.sheets.spreadsheets.values.append({
-      spreadsheetId,
-      range: `${tab}!A1`,
-      valueInputOption: "USER_ENTERED",
-      insertDataOption: "INSERT_ROWS",
-      requestBody: { values: rows },
-    });
+    const appendRes = await withRateLimitRetry(() =>
+      this.sheets.spreadsheets.values.append({
+        spreadsheetId,
+        range: `${tab}!A1`,
+        valueInputOption: "USER_ENTERED",
+        insertDataOption: "INSERT_ROWS",
+        requestBody: { values: rows },
+      }),
+    );
 
     const formulaCfg = FORMULA_TABS[tab];
     if (!formulaCfg) return;
@@ -113,17 +147,21 @@ export class GoogleSheetsWorkbookStore implements WorkbookStore {
         values: [[mtdQuarterFormula(row, formulaCfg.dateCol)]],
       });
     }
-    await this.sheets.spreadsheets.values.batchUpdate({
-      spreadsheetId,
-      requestBody: { valueInputOption: "USER_ENTERED", data },
-    });
+    await withRateLimitRetry(() =>
+      this.sheets.spreadsheets.values.batchUpdate({
+        spreadsheetId,
+        requestBody: { valueInputOption: "USER_ENTERED", data },
+      }),
+    );
   }
 
   async readTab(spreadsheetId: string, tab: WorkbookTab): Promise<string[][]> {
-    const res = await this.sheets.spreadsheets.values.get({
-      spreadsheetId,
-      range: tab,
-    });
+    const res = await withRateLimitRetry(() =>
+      this.sheets.spreadsheets.values.get({
+        spreadsheetId,
+        range: tab,
+      }),
+    );
     return (res.data.values ?? []) as string[][];
   }
 
@@ -133,18 +171,22 @@ export class GoogleSheetsWorkbookStore implements WorkbookStore {
       range: `${tab}!${u.col}${u.row}`,
       values: [[u.value]],
     }));
-    await this.sheets.spreadsheets.values.batchUpdate({
-      spreadsheetId,
-      requestBody: { valueInputOption: "USER_ENTERED", data },
-    });
+    await withRateLimitRetry(() =>
+      this.sheets.spreadsheets.values.batchUpdate({
+        spreadsheetId,
+        requestBody: { valueInputOption: "USER_ENTERED", data },
+      }),
+    );
   }
 
   async shareEditor(spreadsheetId: string, email: string): Promise<void> {
-    await this.drive.permissions.create({
-      fileId: spreadsheetId,
-      sendNotificationEmail: false,
-      requestBody: { type: "user", role: "writer", emailAddress: email },
-    });
+    await withRateLimitRetry(() =>
+      this.drive.permissions.create({
+        fileId: spreadsheetId,
+        sendNotificationEmail: false,
+        requestBody: { type: "user", role: "writer", emailAddress: email },
+      }),
+    );
   }
 }
 

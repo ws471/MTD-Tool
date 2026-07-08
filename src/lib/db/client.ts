@@ -26,7 +26,20 @@ function requireEnv(name: string): string {
 
 function getPool(): Pool {
   if (!globalThis.__mtdPgPool) {
-    globalThis.__mtdPgPool = new Pool({ connectionString: requireEnv("POSTGRES_URL") });
+    const pool = new Pool({ connectionString: requireEnv("POSTGRES_URL") });
+    // node-postgres's own documented gotcha: the pool emits 'error' on
+    // behalf of any IDLE client that the server-side drops (Neon's pooled
+    // endpoint recycles idle connections routinely — this is normal, not
+    // exceptional). With no listener, Node's default EventEmitter behavior
+    // for an unhandled 'error' event is to throw, crashing the entire
+    // process on a single transient connection blip. Found live: a
+    // several-minute script run hit this mid-flow. The pool itself already
+    // discards the broken client and opens a fresh one on the next query —
+    // logging is all that's needed here, not a reconnect loop.
+    pool.on("error", (err) => {
+      console.error("Postgres pool: idle client error (pool recovers automatically):", err.message);
+    });
+    globalThis.__mtdPgPool = pool;
   }
   return globalThis.__mtdPgPool;
 }
