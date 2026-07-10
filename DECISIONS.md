@@ -23,6 +23,113 @@ Sonnet-executed, per user message 2026-07-07).
   cost rules (section 8). This is a running-cost decision, distinct from
   which model built the app.
 
+## The four upload/scan/connect flows (the last undesigned UI)
+
+- **Status: all four built and verified against real infra (2026-07-08),
+  Opus session.** These are the flows the mockup and brief specified only
+  by mechanism, never by screen (a bare button or drop-zone in the
+  mockup; prose in the brief). Built after Will switched the session to
+  Opus specifically for these open UI/UX decisions. Each was exercised
+  live through a real TEST_MODE session in the browser preview:
+  1. **Search-account connection (§4.2, 6.10).** Settings gains an inline
+     add form (email + app password) with on-screen Google app-password
+     instructions and a link to `myaccount.google.com/apppasswords`, plus
+     per-account remove. Verified: connecting stored the password
+     **encrypted** (confirmed the DB value contains no plaintext and
+     decrypts back to the 16 chars), and Import's scan section flipped
+     from locked to unlocked once an account existed.
+  2. **Statement CSV upload + mapping preview (§6.3).** Import's drop-zone
+     reads the file client-side, `previewCsvAction` infers the mapping (or
+     loads a saved one silently by header fingerprint) and returns a
+     five-row preview, `importCsvAction` runs the real two-stage
+     classifier and writes to the Sheet, saving the mapping + new cache
+     entries. Verified live: a 3-row CSV inferred columns correctly (dates
+     → ISO), imported through the **real Anthropic classifier**, and the
+     stat line updated.
+  3. **Email scan trigger + progress (§6.2 continuation model).** See its
+     own subsection below — this is the architecturally significant one.
+  4. **Invoice PDF upload + confirm (§6.7).** Revenue's drop-zone sends the
+     PDF (base64) to `parseInvoiceAction` (live Anthropic), pre-fills an
+     **editable** confirm form, and `confirmInvoiceRevenueAction` writes
+     the confirmed fields. Verified live: the fixture invoice parsed to
+     Orbital Systems / PB-2026-014 / £4250 / 2026-05-16, all four fields
+     editable, and confirming round-tripped through the real Sheet.
+- **Server Actions vs the "use server" type-export rule.** A `"use
+  server"` file may only export async functions. The shared serializable
+  result types (`ActionResult`, `CsvPreviewResult`, `CsvImportSummary`)
+  therefore live in a plain sibling module, `src/lib/app/action-types.ts`,
+  imported by both the actions and the client components — no ambiguity
+  about a "use server" file exporting a non-function.
+- **App-password encryption.** `src/lib/crypto/app-password.ts` —
+  AES-256-GCM with the `ENCRYPTION_KEY` env var, wire format
+  `iv:tag:ciphertext` (base64). GCM's auth tag makes a tampered value or
+  wrong key throw on decrypt rather than silently yielding garbage (a
+  cross-workspace value can never be mis-used as a password). Whitespace
+  is stripped from the pasted password (users paste Gmail's 4×4 grouped
+  form). Round-trip + tamper + wrong-key + bad-key-length covered in
+  `app-password.test.ts`.
+- **`CsvColumnMap` jsonb extended** with `transactionType` +
+  `signConvention` so a saved mapping reconstructs the FULL `ColumnMap`
+  and a matching second file imports silently (§6.3) — without them a
+  reloaded mapping couldn't drop internal transfers or apply the right
+  debit sign. jsonb shape only, no DDL migration (same pattern as the
+  earlier extraction-template and quickbooks-status extensions).
+- **Import unlock gate (§4.2).** Read as: the *scan* needs a connected
+  search account (it has no mailbox to read otherwise), so the scan card
+  shows a "connect an account first" prompt until one exists. CSV upload
+  needs no mail account and is always available — a reasonable split of
+  the brief's "before Import unlocks", since only email scanning depends
+  on a search account.
+- **Coverage grid now renders from `scan_checkpoints` (§6.2)**, one row
+  per connected search account, instead of the old dev-seed's hardcoded
+  single "productandbrands" row derived from transaction dates.
+
+### Email scan: the §6.2 per-account-month continuation model
+
+- **`scanNextSlice` (src/lib/mail/orchestrator.ts) implements the brief's
+  explicit continuation model**, not a single long-running call. §6.2:
+  "the unit of work is one account-month slice. Each invocation processes
+  a single slice ... writes scan_checkpoints and results, and returns the
+  next pending slice; the client loops, re-invoking until no slices
+  remain ... No invocation may depend on in-memory state from a previous
+  one." Built as a deliberately *thin selector* over the already-tested
+  `scanAccount`: it enumerates every (account, month) slice in the range,
+  finds the first without a "done" checkpoint in Postgres, and processes
+  exactly that one via `scanAccount` with a single-month range. Every call
+  re-derives its state from Postgres, so a closed browser pauses (rather
+  than loses) the scan and a failed slice is retried by simply calling
+  again. Four offline tests (orchestrator.test.ts) prove: one-slice-per-
+  call to completion, slice-by-slice produces byte-identical transactions
+  to a whole-account run, stateless resume, and multi-account coverage.
+- **The client loop (`ImportClient.tsx`)** re-invokes `scanNextSliceAction`
+  until `done`, driving a progress bar from the returned slice counts.
+- **Scan window default.** The brief doesn't pin a start date for a "full
+  retrospective scan"; chose from the start (6 Apr) of the earliest tax
+  year the user tracks, to today — the filing-relevant horizon. The
+  catch-up card's "last checkpoint → today" behaviour falls out for free
+  since done slices are skipped.
+- **IMAP host default.** The mail account is built as a Gmail
+  `ImapMailAccount` (`imap.gmail.com:993`), since the app-password
+  instructions in the UI are Gmail-specific. A non-Gmail host (infer from
+  the domain, or add a host field) is a later enhancement.
+- **The one live-test boundary.** A *successful* IMAP fetch needs a real
+  Gmail app password + mailbox on a non-TLS-intercepting network — the
+  post-handover item (§14.3). Verified live as far as it can go on this
+  machine: gating works, and clicking Scan decrypts the password, builds
+  the `ImapMailAccount`, attempts the real connection, and — failing at
+  the TLS-interception layer (same machine-local cause as the earlier
+  OAuth-endpoint issue) — surfaces the error gracefully in the UI rather
+  than crashing. So the full production chain is wired and exercised up to
+  the actual mailbox read; only that final network hop is deferred, and
+  the slice mechanics behind it are proven offline.
+- **`next build` can't run on this Google Drive volume** (`EINVAL` writing
+  to `.next`), the same filesystem limitation as `npm install` (see
+  "Environment"). Verification is via `next dev` (which exercises the same
+  "use server" module loading and Server Action round-trips) + the offline
+  test suite; the real production build runs on Vercel's normal
+  filesystem. Noted so nobody mistakes the local build failure for a code
+  defect.
+
 ## UI wired to the real backend (mechanical rewiring)
 
 - **Status: the six already-built, already-tested flows (Plan, Duplicates,

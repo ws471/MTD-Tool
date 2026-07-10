@@ -1,10 +1,14 @@
 "use server";
 
+import { and, eq } from "drizzle-orm";
 import { revalidatePath } from "next/cache";
 import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
-import { requireWorkbookContext } from "./context";
+import { requireWorkbookContext, getSessionUser } from "./context";
 import { SESSION_COOKIE_NAME } from "@/lib/auth/session";
+import { db } from "@/lib/db/client";
+import { searchAccounts } from "@/lib/db/schema";
+import { encryptAppPassword } from "@/lib/crypto/app-password";
 import { gridToTransactions, gridToVendorRules, vendorRuleToRow } from "@/lib/workbook/rows";
 import { groupBySupplier } from "@/lib/triage/group";
 import { decideSupplier } from "@/lib/triage/stage1";
@@ -15,6 +19,10 @@ import { confirmDuplicateGroup, rejectDuplicateGroup } from "@/lib/duplicates/re
 import { buildManualRevenueEntry, type ManualRevenueForm } from "@/lib/revenue/manual";
 import { buildRevenueRow } from "@/lib/workbook/rows";
 import type { VendorDecision } from "@/lib/workbook/types";
+import type { ColumnMap } from "@/lib/csv/types";
+import type { ScanSliceResult } from "@/lib/mail/orchestrator";
+import type { InvoiceExtraction } from "@/lib/revenue/invoice";
+import type { ActionResult, CsvPreviewResult, CsvImportSummary } from "./action-types";
 
 /**
  * Production Server Actions — the real-backend counterpart of
@@ -269,6 +277,340 @@ export async function addManualRevenueAction(form: ManualRevenueForm) {
   await store.appendRows(spreadsheetId, "revenue", [revenueToRow(row)]);
   revalidatePath("/revenue");
   revalidatePath("/plan");
+}
+
+// ===========================================================================
+// Flow 1: Search-account connection (section 4.2, 6.10)
+// ===========================================================================
+
+/**
+ * Adds a search account: validates, encrypts the app password (never
+ * stored in plaintext — section 3), inserts it. Adding at least one is
+ * what unlocks the email scan (section 4.2).
+ */
+export async function addSearchAccountAction(email: string, appPassword: string): Promise<ActionResult> {
+  const user = await getSessionUser();
+  if (!user) return { ok: false, error: "Not signed in" };
+
+  const trimmedEmail = email.trim().toLowerCase();
+  if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(trimmedEmail)) {
+    return { ok: false, error: "Enter a valid email address" };
+  }
+  // Gmail app passwords are 16 characters, usually shown in four groups of
+  // four; users often paste them with the spaces, so strip whitespace.
+  const cleanedPassword = appPassword.replace(/\s+/g, "");
+  if (cleanedPassword.length < 12) {
+    return { ok: false, error: "That doesn't look like an app password (expected 16 characters)" };
+  }
+
+  const existing = await db
+    .select()
+    .from(searchAccounts)
+    .where(and(eq(searchAccounts.userId, user.userId), eq(searchAccounts.email, trimmedEmail)));
+  if (existing.length > 0) {
+    return { ok: false, error: "That account is already connected" };
+  }
+
+  await db.insert(searchAccounts).values({
+    userId: user.userId,
+    email: trimmedEmail,
+    encryptedAppPassword: encryptAppPassword(cleanedPassword),
+  });
+  revalidatePath("/settings");
+  revalidatePath("/import");
+  revalidatePath("/plan");
+  return { ok: true };
+}
+
+/** Removes a connected search account (section 6.10). Scoped to the signed-in user. */
+export async function removeSearchAccountAction(searchAccountId: string): Promise<ActionResult> {
+  const user = await getSessionUser();
+  if (!user) return { ok: false, error: "Not signed in" };
+  await db
+    .delete(searchAccounts)
+    .where(and(eq(searchAccounts.id, searchAccountId), eq(searchAccounts.userId, user.userId)));
+  revalidatePath("/settings");
+  revalidatePath("/import");
+  return { ok: true };
+}
+
+// ===========================================================================
+// Flow 2: Statement CSV upload with mapping preview (section 6.3)
+// ===========================================================================
+
+/**
+ * Parses an uploaded CSV's headers, fingerprints them, and either returns
+ * a saved mapping (silent import) or an inferred mapping plus a five-row
+ * preview for confirmation (section 6.3). Does not write anything.
+ */
+export async function previewCsvAction(content: string): Promise<CsvPreviewResult> {
+  const user = await getSessionUser();
+  if (!user) throw new Error("Not signed in");
+
+  const { parseCsv } = await import("@/lib/csv/parse");
+  const { previewCsvImport } = await import("@/lib/csv/import");
+  const { csvMappings } = await import("@/lib/db/schema");
+
+  const parsed = parseCsv(content);
+  const preview = previewCsvImport(content);
+
+  const saved = await db
+    .select()
+    .from(csvMappings)
+    .where(and(eq(csvMappings.userId, user.userId), eq(csvMappings.headerFingerprint, preview.headerFingerprint)));
+
+  if (saved[0]) {
+    // Reconstruct the full ColumnMap from the stored jsonb + sign column.
+    const m = saved[0].columnMap;
+    const mapping: ColumnMap = {
+      date: m.date,
+      description: m.description,
+      amount: m.amount,
+      accountType: m.accountType,
+      transactionType: m.transactionType,
+      signConvention: saved[0].signConvention,
+    };
+    const silentPreview = previewCsvImport(content, mapping);
+    return {
+      mode: "saved",
+      headerFingerprint: preview.headerFingerprint,
+      mapping,
+      previewRows: silentPreview.previewRows,
+      headers: parsed.headers,
+    };
+  }
+
+  return {
+    mode: "needs_confirmation",
+    headerFingerprint: preview.headerFingerprint,
+    mapping: preview.suggestedMapping,
+    previewRows: preview.previewRows,
+    headers: parsed.headers,
+  };
+}
+
+/**
+ * Runs a confirmed CSV import (section 6.3): two-stage classify (vendor
+ * rules + classification cache, then the real batched AI on the
+ * remainder), write to the workbook, save the mapping so a matching second
+ * file imports silently, and persist any new cache entries.
+ */
+export async function importCsvAction(
+  filename: string,
+  content: string,
+  mapping: ColumnMap,
+  headerFingerprint: string,
+): Promise<CsvImportSummary> {
+  const user = await getSessionUser();
+  if (!user) throw new Error("Not signed in");
+  const { store, spreadsheetId } = await requireWorkbookContext();
+
+  const { runCsvImport } = await import("@/lib/csv/import");
+  const { AnthropicLineClassifier } = await import("@/lib/ai/anthropic-classifier");
+  const { transactionToRow } = await import("@/lib/workbook/rows");
+  const { csvMappings, classificationCache } = await import("@/lib/db/schema");
+
+  // Existing source_refs from the workbook (dedupe on file:row, section 6.3).
+  const existingSourceRefs = await workbookSourceRefs(store, spreadsheetId);
+  // Vendor rules live in the workbook; classification cache lives in Postgres.
+  const vendorRules = gridToVendorRules(await store.readTab(spreadsheetId, "vendor_rules"));
+  const cacheRows = await db.select().from(classificationCache).where(eq(classificationCache.userId, user.userId));
+  const classificationCacheEntries = cacheRows.map((c) => ({
+    normalisedVendor: c.normalisedVendor,
+    decision: c.decision,
+    sa103Box: c.sa103Box === null ? "" : String(c.sa103Box),
+    source: c.source,
+  }));
+
+  const result = await runCsvImport({
+    filename,
+    content,
+    mapping,
+    existingSourceRefs,
+    vendorRules,
+    classificationCache: classificationCacheEntries,
+    ai: new AnthropicLineClassifier(process.env.ANTHROPIC_API_KEY),
+  });
+
+  if (result.imported.length > 0) {
+    await store.appendRows(spreadsheetId, "transactions", result.imported.map(transactionToRow));
+  }
+
+  // Save the mapping so the next file with this header imports silently.
+  const existingMapping = await db
+    .select()
+    .from(csvMappings)
+    .where(and(eq(csvMappings.userId, user.userId), eq(csvMappings.headerFingerprint, headerFingerprint)));
+  if (existingMapping.length === 0) {
+    await db.insert(csvMappings).values({
+      userId: user.userId,
+      headerFingerprint,
+      columnMap: {
+        date: mapping.date,
+        description: mapping.description,
+        amount: mapping.amount,
+        accountType: mapping.accountType,
+        transactionType: mapping.transactionType,
+        signConvention: mapping.signConvention,
+      },
+      signConvention: mapping.signConvention,
+    });
+  }
+
+  // Persist newly learned classification-cache entries (section 6.3).
+  if (result.newCacheEntries.length > 0) {
+    await db.insert(classificationCache).values(
+      result.newCacheEntries.map((e) => ({
+        userId: user.userId,
+        normalisedVendor: e.normalisedVendor,
+        decision: e.decision,
+        sa103Box: e.sa103Box === "" ? null : Number(e.sa103Box),
+        source: e.source,
+      })),
+    );
+  }
+
+  revalidatePath("/import");
+  revalidatePath("/triage");
+  revalidatePath("/plan");
+  return {
+    imported: result.imported.length,
+    excludedCredits: result.excludedCredits,
+    excludedTransfers: result.excludedTransfers,
+    skippedDuplicates: result.skippedDuplicateCount,
+  };
+}
+
+// ===========================================================================
+// Flow 3: Email scan — per-account-month slice (section 6.2 continuation model)
+// ===========================================================================
+
+
+/**
+ * Processes ONE account-month slice and returns the next pending one
+ * (section 6.2). The client re-invokes this until `done`, showing progress.
+ * Each call is fully stateless — it re-derives the next slice from
+ * Postgres checkpoints — so a closed browser pauses rather than loses the
+ * scan, and a failed slice can be retried by simply calling again.
+ *
+ * The mail layer is the real ImapMailAccount built from the decrypted app
+ * password (section 3). This is the one production path that can't be
+ * exercised without a live mailbox + app password (section 14.3 defers
+ * that to post-handover); the slice/continuation mechanics themselves are
+ * proven offline in orchestrator.test.ts.
+ */
+export async function scanNextSliceAction(): Promise<ScanSliceResult> {
+  const user = await getSessionUser();
+  if (!user) throw new Error("Not signed in");
+  const { store, spreadsheetId } = await requireWorkbookContext();
+
+  const { scanNextSlice } = await import("@/lib/mail/orchestrator");
+  const { ImapMailAccount } = await import("@/lib/mail/imap-account");
+  const { AnthropicEmailExtractor } = await import("@/lib/ai/anthropic-extractor");
+  const { decryptAppPassword } = await import("@/lib/crypto/app-password");
+  const { taxYears } = await import("@/lib/db/schema");
+  const { parseTaxYear } = await import("@/lib/tax/engine");
+
+  const accountRows = await db
+    .select()
+    .from(searchAccounts)
+    .where(eq(searchAccounts.userId, user.userId))
+    .orderBy(searchAccounts.addedAt);
+  if (accountRows.length === 0) {
+    throw new Error("No search accounts connected — add one in Settings first");
+  }
+
+  // Retrospective scan window: from the start of the earliest tax year the
+  // user tracks, to today. The brief doesn't pin a default start (§6.2
+  // "full retrospective scan"); the earliest tax year is the filing-
+  // relevant horizon. The catch-up card narrows this to last-checkpoint→
+  // today automatically, since done slices are skipped.
+  const years = await db.select().from(taxYears).where(eq(taxYears.userId, user.userId));
+  const earliestStartYear = years.length
+    ? Math.min(...years.map((y) => parseTaxYear(y.year).startYear))
+    : new Date().getFullYear() - 1;
+  const range = { from: new Date(earliestStartYear, 3, 6), to: new Date() }; // 6 Apr of earliest year → today
+
+  return scanNextSlice({
+    userId: user.userId,
+    accounts: accountRows.map((a) => ({ searchAccountId: a.id, email: a.email })),
+    // Gmail's IMAP endpoint — app-password instructions in the UI are
+    // Gmail-specific (section 6.2's app-password model). A non-Gmail host
+    // would be a later enhancement (infer from the domain, or a host field).
+    makeAccount: (a) => {
+      const row = accountRows.find((r) => r.id === a.searchAccountId)!;
+      return new ImapMailAccount({
+        host: "imap.gmail.com",
+        port: 993,
+        user: a.email,
+        appPassword: decryptAppPassword(row.encryptedAppPassword),
+      });
+    },
+    store,
+    spreadsheetId,
+    range,
+    ai: new AnthropicEmailExtractor(process.env.ANTHROPIC_API_KEY),
+  });
+}
+
+// ===========================================================================
+// Flow 4: Invoice PDF upload → parse → confirm (section 6.7)
+// ===========================================================================
+
+
+/**
+ * Parses an uploaded invoice PDF into pre-fill fields (section 6.7). Does
+ * not write — the user confirms/edits every field first, "because the
+ * user's own template may not always parse cleanly."
+ */
+export async function parseInvoiceAction(pdfBase64: string): Promise<InvoiceExtraction> {
+  const user = await getSessionUser();
+  if (!user) throw new Error("Not signed in");
+  const { AnthropicInvoiceParser } = await import("@/lib/ai/anthropic-invoice-parser");
+  const parser = new AnthropicInvoiceParser(process.env.ANTHROPIC_API_KEY);
+  return parser.parse(Buffer.from(pdfBase64, "base64"));
+}
+
+/**
+ * Writes a confirmed (possibly edited) invoice revenue entry (section
+ * 6.7). Always a self_employment entry; source_ref is the filename so a
+ * re-upload of the same invoice dedupes.
+ */
+export async function confirmInvoiceRevenueAction(fields: {
+  client: string;
+  invoiceNumber: string;
+  date: string;
+  total: string;
+  filename: string;
+}): Promise<ActionResult> {
+  const { store, spreadsheetId } = await requireWorkbookContext();
+
+  const total = Number(fields.total);
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(fields.date)) return { ok: false, error: "Enter a valid date" };
+  if (!Number.isFinite(total) || total <= 0) return { ok: false, error: "Enter an amount greater than zero" };
+
+  const { buildRevenueEntryFromInvoice } = await import("@/lib/revenue/invoice");
+  const { revenueToRow } = await import("@/lib/workbook/rows");
+  const input = buildRevenueEntryFromInvoice(
+    { client: fields.client, invoiceNumber: fields.invoiceNumber, date: fields.date, total },
+    fields.filename,
+  );
+  await store.appendRows(spreadsheetId, "revenue", [revenueToRow(buildRevenueRow(input))]);
+  revalidatePath("/revenue");
+  revalidatePath("/plan");
+  return { ok: true };
+}
+
+/** Shared: existing source_refs from the workbook's transactions tab (dedupe). */
+async function workbookSourceRefs(
+  store: Awaited<ReturnType<typeof requireWorkbookContext>>["store"],
+  spreadsheetId: string,
+): Promise<string[]> {
+  const grid = await store.readTab(spreadsheetId, "transactions");
+  const header = grid[0] ?? [];
+  const col = header.indexOf("source_ref");
+  if (col === -1) return [];
+  return grid.slice(1).map((row) => row[col] ?? "");
 }
 
 /** Clears the session cookie; root redirects to /plan, which middleware then bounces to sign-in since there's no session left. */

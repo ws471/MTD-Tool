@@ -3,6 +3,7 @@ import { requireWorkbookContext } from "@/lib/app/context";
 import { signOutAction } from "@/lib/app/actions";
 import { db } from "@/lib/db/client";
 import { taxYears, searchAccounts } from "@/lib/db/schema";
+import { SettingsSearchAccounts } from "./SettingsSearchAccounts";
 
 export default async function SettingsPage() {
   const { userId, email, name, spreadsheetId } = await requireWorkbookContext();
@@ -91,40 +92,9 @@ export default async function SettingsPage() {
             </button>
           </div>
         </div>
-        <div className="card">
-          <h2>Search accounts</h2>
-          <div className="one">Email accounts scanned for expenses, added with app passwords</div>
-          <div style={{ display: "flex", flexDirection: "column", gap: 9, fontSize: 13 }}>
-            {accounts.length === 0 ? (
-              <div style={{ fontSize: 12.5, color: "var(--ink-3)" }}>
-                No search accounts connected yet.
-              </div>
-            ) : (
-              accounts.map((a) => (
-                <div key={a.id} style={{ display: "flex", alignItems: "center", gap: 10 }}>
-                  <span
-                    style={{
-                      width: 7,
-                      height: 7,
-                      borderRadius: "50%",
-                      background: a.status === "active" ? "var(--sage-deep)" : "var(--amber)",
-                    }}
-                  />
-                  {a.email}
-                  <span style={{ marginLeft: "auto", fontSize: 11.5, color: "var(--ink-3)" }}>{a.status}</span>
-                </div>
-              ))
-            )}
-            <button
-              className="btn2"
-              style={{ alignSelf: "flex-start", marginTop: 4 }}
-              disabled
-              title="Add-account UI not built yet — see DECISIONS.md"
-            >
-              Add account
-            </button>
-          </div>
-        </div>
+        <SettingsSearchAccounts
+          accounts={accounts.map((a) => ({ id: a.id, email: a.email, status: a.status }))}
+        />
       </div>
       <div className="card" style={{ marginTop: 16 }}>
         <h2>Workbook</h2>

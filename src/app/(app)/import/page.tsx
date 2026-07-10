@@ -1,21 +1,46 @@
+import { eq } from "drizzle-orm";
 import { requireWorkbookContext } from "@/lib/app/context";
 import { gridToTransactions } from "@/lib/workbook/rows";
+import { db } from "@/lib/db/client";
+import { searchAccounts, scanCheckpoints } from "@/lib/db/schema";
+import { ImportClient } from "./ImportClient";
 
 const MONTHS = ["Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec", "Jan", "Feb", "Mar"];
+const SELECTED_TAX_YEAR = "2026-27";
+// The 12 tax-year months as "YYYY-MM", Apr of the start year through Mar of the next.
+const TAX_YEAR_MONTH_KEYS = (() => {
+  const startYear = 2026;
+  const keys: string[] = [];
+  for (let i = 0; i < 12; i++) {
+    const monthIndex = 3 + i; // Apr = 3 (0-based)
+    const year = startYear + Math.floor(monthIndex / 12);
+    const m = (monthIndex % 12) + 1;
+    keys.push(`${year}-${String(m).padStart(2, "0")}`);
+  }
+  return keys;
+})();
 
 export default async function ImportPage() {
-  const { store, spreadsheetId } = await requireWorkbookContext();
-  const grid = await store.readTab(spreadsheetId, "transactions");
-  const transactions = gridToTransactions(grid);
+  const { store, spreadsheetId, userId } = await requireWorkbookContext();
+  const transactions = gridToTransactions(await store.readTab(spreadsheetId, "transactions"));
+  const accounts = await db.select().from(searchAccounts).where(eq(searchAccounts.userId, userId));
+  const checkpoints = await db.select().from(scanCheckpoints).where(eq(scanCheckpoints.userId, userId));
 
   const emailCount = transactions.filter((t) => t.source === "email").length;
   const statementCount = transactions.filter((t) => t.source === "statement").length;
   const autoSorted = transactions.filter((t) => t.status === "business" || t.status === "personal").length;
   const needAmounts = transactions.filter((t) => t.amount === "").length;
 
-  // Coverage: which of the 12 tax-year months (Apr-Mar) have any imported rows.
-  const monthsWithData = new Set(transactions.map((t) => new Date(t.date).getMonth())); // 0=Jan..11=Dec
-  const taxYearMonthOrder = [3, 4, 5, 6, 7, 8, 9, 10, 11, 0, 1, 2]; // Apr(3)..Mar(2), 0-indexed JS months
+  // Coverage grid renders directly from scan_checkpoints (section 6.2), one
+  // row per connected search account, a cell filled where that account-month
+  // has a "done" checkpoint.
+  const doneByAccount = new Map<string, Set<string>>();
+  for (const c of checkpoints) {
+    if (c.status !== "done") continue;
+    const set = doneByAccount.get(c.searchAccountId) ?? new Set<string>();
+    set.add(c.month);
+    doneByAccount.set(c.searchAccountId, set);
+  }
 
   return (
     <>
@@ -23,41 +48,12 @@ export default async function ImportPage() {
         <h1>Import</h1>
         <div className="k">Everything lands grouped by supplier in Triage</div>
       </div>
-      <div className="duo">
-        <div className="card">
-          <h2>Scan email</h2>
-          <div className="one">Reads every message, keeps anything that moves money</div>
-          <div className="row2">
-            <div>
-              <label className="f">Accounts</label>
-              <select className="inp" defaultValue="both">
-                <option value="both">Both</option>
-              </select>
-            </div>
-            <div>
-              <label className="f">From</label>
-              <input className="inp" defaultValue="06 Apr 2026" readOnly />
-            </div>
-            <div>
-              <label className="f">To</label>
-              <input className="inp" defaultValue="Today" readOnly />
-            </div>
-          </div>
-          <button className="btn hot" disabled title="Scan trigger UI not built yet — the real orchestrator exists and is proven against live infra (see DECISIONS.md, section 13 E2E gate), but no screen calls it yet">
-            Scan
-          </button>
-        </div>
-        <div className="card">
-          <h2>Upload statements</h2>
-          <div className="one">Any bank or card CSV, columns detected automatically</div>
-          <div className="drop" title="Upload UI not built yet — the real import pipeline exists and is proven against live infra, but no screen calls it yet">
-            <b>Drop CSV</b>or click to browse (coming soon)
-          </div>
-        </div>
-      </div>
+
+      <ImportClient hasSearchAccount={accounts.length > 0} />
+
       <div className="card" style={{ marginTop: 16 }}>
-        <h2>Coverage &middot; 2026&ndash;27</h2>
-        <div className="one">Done when every month is green on both accounts</div>
+        <h2>Coverage &middot; {SELECTED_TAX_YEAR.replace("-", "–")}</h2>
+        <div className="one">Done when every month is green on every account</div>
         <div className="bigline">
           <div>
             <b className="num">{transactions.length}</b>
@@ -80,18 +76,31 @@ export default async function ImportPage() {
             <span>need amounts</span>
           </div>
         </div>
-        <div className="covgrid">
-          <span className="lab"></span>
-          {MONTHS.map((m) => (
-            <span className="m" key={m}>
-              {m}
-            </span>
-          ))}
-          <span className="lab">productandbrands</span>
-          {taxYearMonthOrder.map((m) => (
-            <span key={m} className={`cell${monthsWithData.has(m) ? " full" : ""}`} />
-          ))}
-        </div>
+        {accounts.length === 0 ? (
+          <div style={{ fontSize: 12.5, color: "var(--ink-3)", marginTop: 12 }}>
+            No search accounts connected — email coverage appears here once you add one and scan.
+          </div>
+        ) : (
+          <div className="covgrid">
+            <span className="lab"></span>
+            {MONTHS.map((m) => (
+              <span className="m" key={m}>
+                {m}
+              </span>
+            ))}
+            {accounts.map((a) => {
+              const done = doneByAccount.get(a.id) ?? new Set<string>();
+              return (
+                <div key={a.id} style={{ display: "contents" }}>
+                  <span className="lab">{a.email.split("@")[0]}</span>
+                  {TAX_YEAR_MONTH_KEYS.map((key) => (
+                    <span key={key} className={`cell${done.has(key) ? " full" : ""}`} />
+                  ))}
+                </div>
+              );
+            })}
+          </div>
+        )}
       </div>
     </>
   );

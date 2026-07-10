@@ -19,16 +19,15 @@ section 14.3):
   standing in for IMAP), the aggregator/duplicates/triage/revenue/export
   logic, and all eight UI screens (wired to real business logic via an
   in-memory dev-seed built from the fixtures — see "Running locally"
-  below). 153 tests passing, clean typecheck, 0 lint errors.
+  below). 163 tests passing, clean typecheck, 0 lint errors.
 - **Milestone 1 (Foundation) — green.** Auth (Google OAuth interactive +
   TEST_MODE headless path), the Postgres schema pushed to the real Neon
   database, and per-user workbook creation in the user's own Drive with
   the service account as editor. The section 12.1 isolation acceptance
   test passes end-to-end against real Google + Postgres infrastructure
   via `npx tsx scripts/milestone1-isolation.ts` (see DECISIONS.md
-  "Milestone 1"). Note: no UI screen has been rewired to this real
-  backend yet — the eight screens still render from the in-memory
-  dev-seed; connecting them is later work.
+  "Milestone 1"). (The UI was later rewired to this real backend — see
+  the two "UI wired…" / "four flows" bullets below.)
 - **Milestone 5 (Email scan) — green.** The scan orchestrator
   (`src/lib/mail/orchestrator.ts`) ties the pipeline to real Postgres
   (checkpoints, transparency log, learned templates) and real workbook
@@ -75,36 +74,60 @@ section 14.3):
   empty; a manual revenue entry round-trips through the real Sheet;
   sign-out actually clears the session). See DECISIONS.md "UI wired to
   the real backend."
-- **Four flows deliberately NOT wired, by explicit instruction.** Search-
-  account connection, CSV upload with mapping preview, scan-trigger with
-  progress, and invoice-PDF upload-and-confirm — none of these have an
-  actual screen designed in the mockup or the brief (both specify the
-  underlying mechanism, never the layout), so this is paused for a
-  design pass before building them, rather than four bundled UI/UX
-  decisions made along the way. Their buttons/drop-zones are disabled
-  with copy reflecting that the screen isn't built, not that credentials
-  are missing. Live-mailbox IMAP testing (the real `ImapMailAccount`)
-  also waits on these, plus a post-handover app password. Aggregator
-  order-splitting is not exercised by the E2E gate (not one of section
-  13's listed gate steps); it has its own offline acceptance test
-  (milestone 4).
+- **The four remaining upload/scan/connect flows — built and verified
+  live.** Search-account connection (Settings, encrypted app-password
+  storage), statement CSV upload with mapping preview + import (Import),
+  email scan with the section-6.2 per-account-month continuation loop
+  (Import + Plan catch-up), and invoice-PDF upload → live-AI parse →
+  editable confirm (Revenue). All four exercised through a real TEST_MODE
+  browser session against real Postgres + Sheets + the live Anthropic API
+  (CSV imported through the real classifier; the invoice parsed and
+  round-tripped; the app password stored encrypted and verified to
+  decrypt). See DECISIONS.md "The four upload/scan/connect flows."
+- **One deferred boundary, unchanged: a *successful* live email scan**
+  needs a real Gmail app password + mailbox on a non-intercepting network
+  (Vercel), per section 14.3 — the `ImapMailAccount` fetch is the only
+  hop not exercised end-to-end. The scan's slice/continuation mechanics
+  are proven offline, and the production chain (gate → decrypt → build
+  ImapMailAccount → connect) is verified up to the mailbox read. Aggregator
+  order-splitting is likewise not exercised by the E2E gate (not one of
+  section 13's listed gate steps); it has its own offline acceptance test
+  (milestone 4). `next build` doesn't run on the Google Drive volume
+  (`EINVAL`, same as `npm install`) — dev + Vercel are the build paths.
 
-## Running locally (offline slice)
+## Running locally
+
+The **offline test suite needs no credentials** — it exercises every piece
+of business logic against in-memory fakes (pglite for Postgres, an
+in-memory workbook for Sheets, fixture-driven AI):
 
 ```bash
 npm install
 npm run fixtures:generate   # regenerates fixtures/ — already committed, only needed if you edit scripts/generate-fixtures.ts
-npm test                    # 153 tests
+npm test                    # 163 tests, no credentials required
 npm run typecheck
 npm run lint
-npm run dev                 # http://localhost:3000 — UI backed by the fixture-seeded in-memory workbook
 ```
 
-No `.env.local` is required to run the app locally: the UI reads from
-`src/lib/dev/seed.ts`, an in-memory workbook built from the committed
-fixtures (see `DECISIONS.md` → "UI"). Nothing under `src/lib/dev/` is used
-in production; it exists purely so the UI is inspectable and testable
-without live infrastructure.
+**Running the actual app** (`npm run dev`, http://localhost:3000) now
+requires a real backend — the UI is wired to real Postgres + Google
+Sheets behind a session (see "UI wired to the real backend" above), so it
+needs a filled `.env.local` (copy `.env.example`) and a sign-in. In
+production that's the interactive Google flow; locally you can mint a
+session with the TEST_MODE route:
+
+```bash
+curl -X POST http://localhost:3000/api/auth/test-mode \
+  -H "x-test-mode-secret: $TEST_MODE_SECRET" \
+  -H "content-type: application/json" \
+  -d '{"refreshToken":"<TEST_ACCOUNT_1_REFRESH_TOKEN>"}' -c cookies.txt
+```
+
+then browse with that cookie. `src/lib/dev/seed.ts` (the old
+fixture-seeded in-memory workbook that used to back the UI) is retained
+for reference but is no longer wired to any screen; the credentialed
+acceptance scripts under `scripts/` are the way to exercise the app
+against real infrastructure end-to-end.
 
 ### A note on `node_modules` and this repo's location
 

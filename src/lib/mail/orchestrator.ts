@@ -5,7 +5,7 @@ import * as schema from "@/lib/db/schema";
 import { scanCheckpoints, scanLog, senderFingerprints, extractionTemplates } from "@/lib/db/schema";
 import type { WorkbookStore } from "@/lib/workbook/store";
 import { dedupeBySourceRef, buildTransactionRow, transactionToRow } from "@/lib/workbook/rows";
-import { runAccountScan, type ScanCheckpoint } from "./scan";
+import { runAccountScan, monthsBetween, monthKey, type ScanCheckpoint } from "./scan";
 import { buildTransactionFromScanResult } from "./build-transaction";
 import type { MailAccount } from "./types";
 import type { AiEmailExtractor, ExtractionTemplate, SenderFingerprint } from "./pipeline";
@@ -168,6 +168,100 @@ export async function scanAccount(params: ScanAccountParams): Promise<ScanAccoun
     logEntriesWritten: result.log.length,
     aiCallCount: result.aiCallCount,
     interrupted: result.interrupted,
+  };
+}
+
+export interface ScanSliceAccount {
+  searchAccountId: string;
+  email: string;
+}
+
+export interface ScanNextSliceParams {
+  userId: string;
+  /** The user's connected search accounts, in a stable order (e.g. by addedAt). */
+  accounts: ScanSliceAccount[];
+  /** Builds the MailAccount for a slice — ImapMailAccount in production, a fixture in tests. */
+  makeAccount: (account: ScanSliceAccount) => MailAccount;
+  store: WorkbookStore;
+  spreadsheetId: string;
+  range: { from: Date; to: Date };
+  ai: AiEmailExtractor;
+  db?: Db;
+}
+
+export interface ScanSliceResult {
+  done: boolean;
+  totalSlices: number;
+  /** Slices with a "done" checkpoint after this invocation. */
+  doneSlices: number;
+  processed?: {
+    email: string;
+    month: string; // "YYYY-MM"
+    transactionsWritten: number;
+  };
+}
+
+/**
+ * The section-6.2 continuation model: "the unit of work is one
+ * account-month slice. Each invocation processes a single slice ... writes
+ * scan_checkpoints and results, and returns the next pending slice; the
+ * client loops, re-invoking until no slices remain."
+ *
+ * This is deliberately a thin *selector* over the already-tested
+ * scanAccount: it enumerates every (account, month) slice in the range,
+ * finds the first without a "done" checkpoint in Postgres, and processes
+ * exactly that one via scanAccount with a single-month range. Every
+ * invocation re-derives state from Postgres — "No invocation may depend on
+ * in-memory state from a previous one" — so a closed browser pauses the
+ * scan rather than losing it, and the client can safely retry a failed
+ * slice.
+ */
+export async function scanNextSlice(params: ScanNextSliceParams): Promise<ScanSliceResult> {
+  const db = params.db ?? defaultDb;
+  const { userId, accounts, makeAccount, store, spreadsheetId, range, ai } = params;
+
+  const months = monthsBetween(range.from, range.to).map(monthKey);
+  // Slice order: all of account 1's months, then account 2's, etc. — a
+  // stable, deterministic sweep so progress advances predictably and a
+  // retried invocation always picks the same next slice.
+  const slices = accounts.flatMap((account) => months.map((month) => ({ account, month })));
+
+  const checkpointRows = await db.select().from(scanCheckpoints).where(eq(scanCheckpoints.userId, userId));
+  const doneKeys = new Set(
+    checkpointRows.filter((c) => c.status === "done").map((c) => `${c.searchAccountId}:${c.month}`),
+  );
+  const isDone = (s: { account: ScanSliceAccount; month: string }) =>
+    doneKeys.has(`${s.account.searchAccountId}:${s.month}`);
+
+  const doneBefore = slices.filter(isDone).length;
+  const next = slices.find((s) => !isDone(s));
+  if (!next) {
+    return { done: true, totalSlices: slices.length, doneSlices: doneBefore };
+  }
+
+  const [y, m] = next.month.split("-").map(Number);
+  const monthRange = { from: new Date(y!, m! - 1, 1), to: new Date(y!, m!, 0, 23, 59, 59) };
+  const summary = await scanAccount({
+    userId,
+    searchAccountId: next.account.searchAccountId,
+    account: makeAccount(next.account),
+    store,
+    spreadsheetId,
+    range: monthRange,
+    ai,
+    db,
+    stopAfterMonths: 1,
+  });
+
+  return {
+    done: false,
+    totalSlices: slices.length,
+    doneSlices: doneBefore + 1,
+    processed: {
+      email: next.account.email,
+      month: next.month,
+      transactionsWritten: summary.transactionsWritten,
+    },
   };
 }
 

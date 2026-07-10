@@ -114,7 +114,7 @@ export default async function PlanPage() {
                 </span>
                 <span>
                   <b>Catch-up import</b>
-                  <small>Both accounts &middot; resumes automatically from the last checkpoint</small>
+                  <small>Scans your connected accounts, resuming from the last checkpoint</small>
                 </span>
                 <a className="btn2" href="/import">
                   Start

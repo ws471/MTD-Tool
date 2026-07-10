@@ -84,6 +84,17 @@ export type CsvColumnMap = {
   description: number;
   amount: number;
   accountType: "current" | "credit_card";
+  /**
+   * transactionType + signConvention are cached alongside the column
+   * indices so a saved mapping reconstructs the FULL ColumnMap
+   * (src/lib/csv/types.ts) and a matching second file imports silently
+   * without re-inferring (section 6.3). Without them, a reloaded mapping
+   * couldn't drop internal transfers or apply the right debit sign.
+   * (transactionType is absent for credit-card layouts that have no type
+   * column.) jsonb shape only — no DDL migration.
+   */
+  transactionType?: number;
+  signConvention: "debits_positive" | "debits_negative";
 };
 
 export const senderFingerprints = pgTable("sender_fingerprints", {
