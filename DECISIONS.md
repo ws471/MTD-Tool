@@ -111,6 +111,59 @@ Sonnet-executed, per user message 2026-07-07).
     and covers the CSV shape's own internal consistency — it does NOT
     assert conformance to QuickBooks' real import spec, and a green test
     run here must not be read as milestone-6 QuickBooks-path green.
+## Aggregator splits (correctness fix, Will's direction 2026-07-11)
+
+- **Split parents are superseded, never deleted.** Found on review: the
+  previous split.ts doc comment claimed "the caller deletes the original
+  row", but no delete method exists on `WorkbookStore` (deliberately) and
+  `buildSplitRows` had no production caller — so any future wiring of the
+  split path would have left the parent row in place, and a parent that
+  was or later became `business` was double-counted in export totals and
+  the summary SUMIFS (both count every `business` row not suppressed as
+  a duplicate; a £34.30 charge split into £21.50 + £12.80 would total
+  £68.60). A parent left `unprocessed` instead would permanently block
+  pre-flight. Settled per Will: supersession matching the duplicate
+  pattern's retained-but-excluded semantics.
+  - **Mechanism: a fifth `status` value, `"superseded"`.** Excluded from
+    totals with zero changes to the filter logic or the canonical SUMIFS
+    (both count only `status = "business"`), excluded from pre-flight
+    (neither `unprocessed` nor `not_sure`; the patch clears
+    `needs_review`), retained in the sheet for audit with
+    `review_notes: "Superseded by N split rows"`. This extends the 5.1
+    status value list but adds no column, so the canonical workbook
+    schema and its formulas are untouched. Not reused: `dup_primary =
+    FALSE`, which would have made split parents masquerade as confirmed
+    duplicates on the Duplicates screen.
+  - **`supersedeSplitParent` (split.ts) builds the patch**; it must be
+    applied in the same batched write that appends the split rows.
+    `buildSplitRows` is unchanged in behaviour.
+  - **Split rows reference their parent through `source_ref` itself**
+    (`${parent}::item<N>`); `parentSourceRefOf` (split-ref.ts, client-
+    safe) recovers it. The Data screen shows the relationship both ways:
+    split rows carry a "split item" marker (parent ref in the tooltip),
+    superseded parents show a struck-through status tag and "replaced by
+    its split rows".
+  - **No test had ever put a parent+splits combination through totals**
+    (milestone 4's tests asserted only that split rows sum to the
+    charge), and the E2E gate has never run. Regression coverage added:
+    figures.test.ts (counted exactly once, including the documented
+    £68.60 failure mode), preflight.test.ts, match.test.ts (fixture
+    order end-to-end into figures), split.test.ts (patch shape, parent
+    recovery), plus `npm run test:milestone4-live` — a live-sheet script
+    asserting the sheet's own computed SUMIFS agree (needs the section
+    14.3 credentials; not yet run).
+- **Formula builders now emit a leading `=` (latent live-Sheets bug).**
+  Found writing the live split regression: every formula string in
+  workbook/schema.ts and create.ts (`SUMIFS(...)`, the tax_year /
+  mtd_quarter `IF(...)`, the summary `SUM(...)` and profit expressions)
+  lacked the leading `=`. The Sheets API's USER_ENTERED input would have
+  written them all as plain text — a dead summary tab and empty
+  tax_year/mtd_quarter columns on every live workbook. Invisible to the
+  offline suite because the in-memory store has no formula engine. All
+  builders now prepend `=`; to be confirmed against a real sheet in the
+  live-Sheets re-verification pass, which should expect more divergences
+  of exactly this class.
+
 - **Open duplicate group representation.** The brief doesn't name a column
   for "detected but not yet confirmed/rejected" duplicate candidates.
   Modelled as dup_group set with dup_primary left empty (distinct from

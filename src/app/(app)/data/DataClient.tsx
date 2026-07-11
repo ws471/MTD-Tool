@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import { parentSourceRefOf } from "@/lib/aggregator/split-ref";
 import type { RevenueRow, TransactionRow, VendorRuleRow } from "@/lib/workbook/types";
 
 interface Props {
@@ -14,6 +15,7 @@ const STAG_CLASS: Record<string, string> = {
   personal: "per",
   not_sure: "ns",
   unprocessed: "ns",
+  superseded: "sup",
 };
 
 export function DataClient({ transactions, revenue, vendorRules }: Props) {
@@ -49,10 +51,24 @@ export function DataClient({ transactions, revenue, vendorRules }: Props) {
               </tr>
             </thead>
             <tbody>
-              {transactions.map((t) => (
+              {transactions.map((t) => {
+                const parentRef = parentSourceRefOf(t.source_ref);
+                return (
                 <tr key={t.id}>
                   <td className="num">{t.date}</td>
-                  <td>{t.description}</td>
+                  <td>
+                    {t.description}
+                    {parentRef !== null && (
+                      <span className="splitref" title={`Split from ${parentRef}`}>
+                        split item
+                      </span>
+                    )}
+                    {t.status === "superseded" && (
+                      <span className="splitref" title={t.review_notes}>
+                        replaced by its split rows
+                      </span>
+                    )}
+                  </td>
                   <td>{t.vendor}</td>
                   <td className="r num">{t.amount ? `£${Number(t.amount).toFixed(2)}` : "—"}</td>
                   <td>
@@ -63,7 +79,8 @@ export function DataClient({ transactions, revenue, vendorRules }: Props) {
                     {t.tax_year} {t.mtd_quarter}
                   </td>
                 </tr>
-              ))}
+                );
+              })}
             </tbody>
           </table>
         </div>

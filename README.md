@@ -19,7 +19,7 @@ section 14.3):
   standing in for IMAP), the aggregator/duplicates/triage/revenue/export
   logic, and all eight UI screens (wired to real business logic via an
   in-memory dev-seed built from the fixtures — see "Running locally"
-  below). 146 tests passing, clean typecheck, 0 lint errors.
+  below). 156 tests passing, clean typecheck, 0 lint errors.
 - **Credentialed milestones — code for milestone 1 written, nothing yet
   run against live infrastructure.** The Google OAuth sign-in flow, the
   TEST_MODE headless auth path, and real workbook creation in the user's
@@ -37,7 +37,7 @@ section 14.3):
 ```bash
 npm install
 npm run fixtures:generate   # regenerates fixtures/ — already committed, only needed if you edit scripts/generate-fixtures.ts
-npm test                    # 146 tests
+npm test                    # 156 tests
 npm run typecheck
 npm run lint
 npm run dev                 # http://localhost:3000 — UI backed by the fixture-seeded in-memory workbook

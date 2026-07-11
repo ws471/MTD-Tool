@@ -143,3 +143,48 @@ describe("figures — regression against ledger-workbook-draft.xlsx summary tab"
     expect(figures.totalExpenses).toBeCloseTo(23.5, 2);
   });
 });
+
+describe("figures — split supersession regression (a split charge is counted exactly once)", () => {
+  // The fixture multi-item order: one £34.30 Amazon card line split into
+  // £21.50 + £12.80 item rows. Before the supersession fix, a parent left
+  // (or later decided) "business" was double-counted: £68.60 instead of
+  // £34.30. The superseded parent must drop out of totals entirely.
+  const parent = tx({
+    date: "2025-09-14",
+    description: "AMAZON.CO.UK",
+    vendor: "Amazon",
+    amount: "34.3",
+    source_ref: "amex-like.csv:26",
+    status: "superseded",
+    review_notes: "Superseded by 2 split rows",
+    classifier: "ai",
+  });
+  const splits = [
+    tx({ date: "2025-09-14", description: "Digital calipers", vendor: "Amazon", amount: "21.5", source_ref: "amex-like.csv:26::item1", status: "business", sa103_box: "12", classifier: "ai" }),
+    tx({ date: "2025-09-14", description: "M3 fastener assortment", vendor: "Amazon", amount: "12.8", source_ref: "amex-like.csv:26::item2", status: "business", sa103_box: "12", classifier: "ai" }),
+  ];
+
+  it("box total includes only the split rows, never the superseded parent", () => {
+    expect(expensesByBoxForYear([parent, ...splits], "12", "2025-26")).toBeCloseTo(34.3, 2);
+  });
+
+  it("the same holds inside period figures (quarterly and annual)", () => {
+    const year = computePeriodFigures([parent, ...splits], [], SA103_BOXES_SEED, "2025-26", "year");
+    expect(year.totalExpenses).toBeCloseTo(34.3, 2);
+    const q2 = computePeriodFigures([parent, ...splits], [], SA103_BOXES_SEED, "2025-26", "Q2", false);
+    expect(q2.totalExpenses).toBeCloseTo(34.3, 2);
+  });
+
+  it("documents the defect being guarded against: a business parent alongside its splits double-counts", () => {
+    const unsupersededParent = tx({ ...parent, status: "business", sa103_box: "12" } as Parameters<typeof tx>[0]);
+    expect(expensesByBoxForYear([unsupersededParent, ...splits], "12", "2025-26")).toBeCloseTo(68.6, 2);
+  });
+
+  it("a personal split item is excluded while its business siblings count", () => {
+    const mixedSplits = [
+      splits[0]!,
+      tx({ date: "2025-09-14", description: "M3 fastener assortment", vendor: "Amazon", amount: "12.8", source_ref: "amex-like.csv:26::item2", status: "personal", classifier: "ai" }),
+    ];
+    expect(expensesByBoxForYear([parent, ...mixedSplits], "12", "2025-26")).toBeCloseTo(21.5, 2);
+  });
+});

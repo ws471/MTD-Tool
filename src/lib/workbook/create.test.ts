@@ -71,7 +71,9 @@ describe("createUserWorkbook", () => {
 
     const box25Row = grid.find((r) => r[0]?.startsWith("Box 25"));
     expect(box25Row).toBeDefined();
-    expect(box25Row![1]).toMatch(/^SUM\(B\d+:B\d+\)$/);
+    // Leading "=" is required: USER_ENTERED writes without it land as
+    // plain text in a real sheet, not formulas (see schema.ts).
+    expect(box25Row![1]).toMatch(/^=SUM\(B\d+:B\d+\)$/);
 
     const profitRow = grid.find((r) => r[0]?.startsWith("Trade profit"));
     expect(profitRow).toBeDefined();

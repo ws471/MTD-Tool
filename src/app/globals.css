@@ -1041,6 +1041,16 @@ td.r {
   background: var(--amber-bg);
   color: var(--amber);
 }
+.stag.sup {
+  background: var(--card-2);
+  color: var(--ink-3);
+  text-decoration: line-through;
+}
+.splitref {
+  margin-left: 8px;
+  font-size: 11px;
+  color: var(--ink-3);
+}
 
 /* ---------- export ---------- */
 .exgrid {

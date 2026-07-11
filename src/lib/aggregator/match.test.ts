@@ -2,7 +2,9 @@ import { describe, it, expect } from "vitest";
 import { readFileSync } from "node:fs";
 import path from "node:path";
 import { matchAggregatorOrders } from "./match";
-import { buildSplitRows, validateSplitSum } from "./split";
+import { buildSplitRows, validateSplitSum, supersedeSplitParent } from "./split";
+import { buildTransactionRow } from "@/lib/workbook/rows";
+import { expensesByBoxForYear } from "@/lib/export/figures";
 import { parseCsv } from "@/lib/csv/parse";
 import { inferColumnMapping, statementDateToIso, parseAmount } from "@/lib/csv/infer";
 import type { AggregatorCardLine, OrderEmail } from "./types";
@@ -104,5 +106,45 @@ describe("matchAggregatorOrders — fixture Amazon card lines + order emails (se
     );
     const sum = rows.reduce((s, r) => s + Number(r.amount), 0);
     expect(sum).toBeCloseTo(cardLine.amount, 2);
+  });
+
+  it("supersedes the parent so the split charge lands in export totals exactly once", () => {
+    const cardLines = loadAmazonCardLines();
+    const orderEmails = loadAmazonOrderEmails();
+    const matches = matchAggregatorOrders(cardLines, orderEmails);
+    const multiItemMatch = matches.find((m) => m.orderMessageId === "msg_amazon_order_204777")!;
+    const cardLine = cardLines.find((c) => c.sourceRef === multiItemMatch.cardSourceRef)!;
+
+    // The parent as it sits in the workbook after import, then split.
+    const decisions = multiItemMatch.lineItems.map((li) => ({
+      description: li.description,
+      amount: li.amount,
+      decision: "business" as const,
+      sa103Box: "12",
+    }));
+    const splitRows = buildSplitRows(
+      { source_ref: cardLine.sourceRef, date: "2025-09-14", vendor: "Amazon", currency: "GBP", source: "statement", classifier: "ai" },
+      decisions,
+    );
+    const patch = supersedeSplitParent(cardLine.sourceRef, splitRows.length);
+    const parentAfterSplit = buildTransactionRow({
+      date: "2025-09-14",
+      description: "AMAZON.CO.UK",
+      vendor: "Amazon",
+      amount: cardLine.amount.toFixed(2),
+      currency: "GBP",
+      source: "statement",
+      source_ref: cardLine.sourceRef,
+      status: patch.status,
+      sa103_box: "",
+      needs_review: patch.needs_review,
+      review_notes: patch.review_notes,
+      dup_group: "",
+      dup_primary: "",
+      classifier: "ai",
+    });
+
+    const total = expensesByBoxForYear([parentAfterSplit, ...splitRows], "12", "2025-26");
+    expect(total).toBeCloseTo(cardLine.amount, 2); // 34.30 once, never 68.60
   });
 });

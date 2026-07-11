@@ -85,4 +85,20 @@ describe("runPreflight", () => {
     );
     expect(result.unsortedCount).toBe(0);
   });
+
+  it("a superseded split parent never blocks filing: not unsorted, not flagged, not an open duplicate", () => {
+    const result = runPreflight(
+      [
+        tx({ status: "superseded", review_notes: "Superseded by 2 split rows" }),
+        tx({ status: "business" }),
+      ],
+      "2026-27",
+      "Q1",
+      false,
+    );
+    expect(result.unsortedCount).toBe(0);
+    expect(result.flaggedCount).toBe(0);
+    expect(result.openDuplicatesCount).toBe(0);
+    expect(result.readyToFile).toBe(true);
+  });
 });
