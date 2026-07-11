@@ -210,6 +210,56 @@ Sonnet-executed, per user message 2026-07-07).
   properly in `runScanPipeline` itself (direction-aware filtering), so
   the dev-seed workaround was removed rather than left redundant.
 
+## Auth (milestone 1, built 2026-07-11; acceptance test pending live credentials)
+
+- **No app-password encryption key rotation story in v1.0.** Accepted per
+  the brief's own instruction (section 14.5), recorded here as it
+  requires. Rotating `ENCRYPTION_KEY` would require re-entering every
+  stored search-account app password. Note the session-signing key
+  (below) is derived from the same master key, so rotation would also
+  sign everyone out - acceptable for two users, revisit before more.
+- **Auth sessions are stateless signed cookies, not database rows.** The
+  brief's `sessions` table (section 5.2) is reserved for the Plan
+  screen's resume cards, and no other auth-session storage is specified.
+  Chosen: an httpOnly cookie holding `base64url(payload).hmac`, 30-day
+  expiry, verified server-side on every request (`src/lib/auth/session.ts`).
+  The signing key is derived from `ENCRYPTION_KEY` via HKDF
+  (`info: "mtd-tool session signing"`) rather than used raw, so the
+  app-password encryption key and the session key stay cryptographically
+  distinct without provisioning a second secret.
+- **User `name` column stores the email.** The app deliberately does not
+  request the `userinfo.profile` scope (see "Google OAuth scopes" above),
+  so no display name exists at sign-up. `users.name` is NOT NULL per the
+  schema; it gets the email, which is also all the mockup's nav rail
+  displays.
+- **Offline dev mode is preserved by explicit detection, not a build
+  flag.** `authConfigured()` (`src/lib/auth/config.ts`) checks the five
+  production env vars; when any is missing the app runs exactly as the
+  offline slice always has (fixture-seeded dev workbook, no sign-in, no
+  Postgres). When all are present, every `(app)` screen requires a
+  session and redirects to `/signin`. This keeps `npm run dev` working
+  from a bare clone while making it impossible to reach the signed-in
+  shell unauthenticated in a provisioned deployment.
+- **TEST_MODE refusal answers 404, not 403.** When the flag or secret is
+  absent the `/api/test-auth` route reports "not found" rather than
+  "forbidden", so a production deployment reveals nothing about the
+  endpoint's existence. Refusal behaviour is unit-tested offline
+  (`src/lib/auth/test-mode.test.ts`); the happy path needs live Google.
+- **The interactive flow requests no offline access.** Section 3: the
+  user's token is used once at onboarding and never stored, so
+  `access_type: "online"` - there is nothing to refresh later. Only the
+  two test-account refresh tokens (captured out of band, section 13)
+  exist, held in env vars, never in the database.
+- **Sign-in screen extends the mockup's patterns.** The mockup has no
+  sign-in screen, so `/signin` is built from its existing card/button/
+  type components per hard rule 2's extension clause.
+- **Google OAuth client must list the app's redirect URIs.** Provisioning
+  note surfaced by the implementation: `http://localhost:3000/api/auth/callback`
+  (local) and `https://<vercel-domain>/api/auth/callback` (production)
+  need to be authorised redirect URIs on the OAuth client, or the
+  interactive flow fails at Google's consent screen. The TEST_MODE path
+  does not use a redirect URI.
+
 ## Environment
 
 - **`node_modules` cannot live directly under this project's path.** The
@@ -262,20 +312,18 @@ Sonnet-executed, per user message 2026-07-07).
 
 - Real `WorkbookStore` implementation (googleapis Sheets + Drive) is stubbed
   behind the interface but not exercised against a live spreadsheet.
-- **Real Google OAuth (`drive.file` grant) and service-account sharing
-  flow (section 3/4.2) has NOT been written yet** — corrected 2026-07-07,
-  this entry previously (wrongly) said "written but untested." A repo-wide
-  search turns up no OAuth2 client construction, no scope request code,
-  and no sign-in route anywhere in `src/`; `src/lib/workbook/google-store.ts`
-  only accepts an already-authenticated `JWT | OAuth2Client` — it doesn't
-  obtain one. Building the actual sign-in/consent flow is milestone 1
-  work, not started.
+- **Real Google OAuth and the TEST_MODE headless path are now WRITTEN
+  (2026-07-11) but have NOT run against live Google** — no credentials
+  exist in the build environment yet. Code: `src/lib/auth/` (config,
+  session, google, test-mode, onboarding, request), routes under
+  `src/app/api/auth/` and `src/app/api/test-auth/`, sign-in screen at
+  `/signin`. What is verified offline: session token signing/expiry/
+  tamper rejection, TEST_MODE gating and refusal behaviour, scope list,
+  onboarding idempotency and workbook structure (against the in-memory
+  store). What is NOT verified: any actual Google round-trip - token
+  exchange, id_token verification, Drive ownership, service-account
+  sharing. The milestone 1 acceptance test is scripted and ready
+  (`npm run test:milestone1`, `scripts/milestone1-isolation-test.ts`)
+  and refuses to run without the section 14.3 env vars.
 - Real IMAP scanning against a live mailbox (section 14.3: "real app
   passwords and live-mailbox testing happen after handover").
-- **`TEST_MODE` headless auth path (section 13) has NOT been scaffolded
-  either** — corrected 2026-07-07, same error as above. No `TEST_MODE`
-  reference exists anywhere in `src/`. `.env.example` documents the
-  expected env vars (`TEST_MODE`, `TEST_MODE_SECRET`,
-  `TEST_ACCOUNT_1_REFRESH_TOKEN`, `TEST_ACCOUNT_2_REFRESH_TOKEN`) but the
-  code path that reads them and exchanges the tokens for sessions is
-  milestone-1 work, not started.

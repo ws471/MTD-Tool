@@ -19,10 +19,12 @@ import { columnLetterToIndex, type CellUpdate, type WorkbookStore } from "./stor
 export class InMemoryWorkbookStore implements WorkbookStore {
   private sheets = new Map<string, Map<WorkbookTab, string[][]>>();
   private shares = new Map<string, string[]>();
+  private titles = new Map<string, string>();
 
-  async createSpreadsheet(_title: string): Promise<string> {
+  async createSpreadsheet(title: string): Promise<string> {
     const id = `mem_${randomUUID()}`;
     this.sheets.set(id, new Map());
+    this.titles.set(id, title);
     return id;
   }
 
@@ -71,6 +73,16 @@ export class InMemoryWorkbookStore implements WorkbookStore {
   /** Test helper: which emails a spreadsheet has been shared with. */
   sharedWith(spreadsheetId: string): string[] {
     return this.shares.get(spreadsheetId) ?? [];
+  }
+
+  /** Test helper: the title the spreadsheet was created with. */
+  titleOf(spreadsheetId: string): string | undefined {
+    return this.titles.get(spreadsheetId);
+  }
+
+  /** Test helper: how many spreadsheets exist in this store. */
+  spreadsheetCount(): number {
+    return this.sheets.size;
   }
 
   private requireSheet(spreadsheetId: string): Map<WorkbookTab, string[][]> {

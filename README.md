@@ -19,20 +19,25 @@ section 14.3):
   standing in for IMAP), the aggregator/duplicates/triage/revenue/export
   logic, and all eight UI screens (wired to real business logic via an
   in-memory dev-seed built from the fixtures — see "Running locally"
-  below). 117 tests passing, clean typecheck, 0 lint errors.
-- **Credentialed milestones — not started.** Milestones 1, 5, 6, 7 and the
-  section 13 end-to-end gate all require real Google Cloud OAuth, a real
-  service account, real Vercel Postgres, and (for milestone 5) either a
-  live mailbox or a local IMAP test server. These are **not** claimed as
-  green. See "Provisioning the credentialed phase" below for exactly what
-  to set up next.
+  below). 146 tests passing, clean typecheck, 0 lint errors.
+- **Credentialed milestones — code for milestone 1 written, nothing yet
+  run against live infrastructure.** The Google OAuth sign-in flow, the
+  TEST_MODE headless auth path, and real workbook creation in the user's
+  Drive are implemented (`src/lib/auth/`, `src/app/api/auth/`,
+  `src/app/api/test-auth/`) with their gating and token logic unit-tested
+  offline, and the milestone 1 isolation test is scripted
+  (`npm run test:milestone1`). Milestones 1, 5, 6, 7 and the section 13
+  end-to-end gate are **not** claimed as green until their tests run
+  against real Google Cloud, Vercel Postgres, and (for milestone 5) a
+  live or local-IMAP mailbox. See "Provisioning the credentialed phase"
+  below.
 
 ## Running locally (offline slice)
 
 ```bash
 npm install
 npm run fixtures:generate   # regenerates fixtures/ — already committed, only needed if you edit scripts/generate-fixtures.ts
-npm test                    # 117 tests
+npm test                    # 146 tests
 npm run typecheck
 npm run lint
 npm run dev                 # http://localhost:3000 — UI backed by the fixture-seeded in-memory workbook
@@ -61,7 +66,10 @@ Per section 14.3 of the brief, before the credentialed milestones (1, 5,
 6, 7, E2E) can run:
 
 1. **Google Cloud project** with an OAuth client (identity + `drive.file`
-   scope) and a service account.
+   scope) and a service account. Add the app's callback URLs as
+   authorised redirect URIs on the OAuth client:
+   `http://localhost:3000/api/auth/callback` for local runs and
+   `https://<your-vercel-domain>/api/auth/callback` for production.
 2. **Publish the OAuth consent screen to "In production"** before
    capturing any test refresh tokens — non-sensitive scopes don't need
    Google review, but a consent screen left in "Testing" status expires
@@ -79,6 +87,22 @@ Per section 14.3 of the brief, before the credentialed milestones (1, 5,
 
 Copy `.env.example` to `.env.local` and fill in the values once the above
 exists. See `.env.example` for the full list with inline explanations.
+
+### Running the milestone 1 acceptance test
+
+With `.env.local` filled in (including `TEST_MODE=1`):
+
+```bash
+npm run db:push          # apply the Drizzle schema to Postgres
+npm run dev              # start the app (or a deployed URL via BASE_URL)
+npm run test:milestone1  # two-account isolation test (section 12.1)
+```
+
+The script refuses to run if any required variable is missing, signs both
+test accounts in through the TEST_MODE headless path, and verifies
+workspace isolation, workbook structure, Drive ownership, and that
+cross-account access is denied in both directions. It logs the created
+workbook URLs for the periodic orphan sweep (section 13).
 
 Real app passwords and live-mailbox testing happen after handover — the
 fixture mailbox (`fixtures/mail/`) stands in during the build (section

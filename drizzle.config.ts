@@ -1,4 +1,7 @@
 import { defineConfig } from "drizzle-kit";
+import { loadEnvLocal } from "./scripts/env-local";
+
+loadEnvLocal();
 
 export default defineConfig({
   out: "./drizzle",
