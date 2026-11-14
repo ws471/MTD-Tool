@@ -23,6 +23,88 @@ Sonnet-executed, per user message 2026-07-07).
   cost rules (section 8). This is a running-cost decision, distinct from
   which model built the app.
 
+## Milestones 2, 3, 4 — live-Sheets acceptance re-run (SITREP risk 1, closed 2026-07-11)
+
+- **Instruction and scope.** Will's own instruction (SITREP risk 1, not a
+  brief clause): milestones 2 (CSV import), 3 (Triage) and 4 (Aggregator)
+  had only ever run their acceptance tests
+  (`src/lib/csv/import.test.ts`, `src/lib/triage/*.test.ts`,
+  `src/lib/aggregator/*.test.ts`) against the in-memory `WorkbookStore`
+  fake. The E2E gate (section 13) exercises overlapping ground but is not
+  the same assertion set — it drives full user flows through fixture data
+  once, not each milestone's specific acceptance wording (section 12,
+  points 2-4) line by line. Ran `scripts/milestone234-live-check.ts`
+  once against the real `GoogleSheetsWorkbookStore`, real Neon Postgres,
+  and a fresh per-run workspace (same teardown-then-`ensureWorkspace`
+  pattern as milestones 1/5/6/7).
+- **Result: every check passed untouched — 26/26 PASS, 0 FAIL, 1 N/A.**
+  No fake-vs-real behavioural divergence was found in milestones 2, 3, or
+  4. **Risk 1 closes.** Workbook for this run (orphaned, not torn down —
+  left for manual inspection per Will's request to check evidence
+  independently):
+  `https://docs.google.com/spreadsheets/d/1vnnejQuTZLKNCvBAKkIhnzsPiF9YVS3JjDU2dvYewfo`.
+- **Milestone 2 (CSV import), all 10 checks PASS.** All three fixture
+  CSVs (Amex-like, Barclaycard-like, Starling-like — different header
+  layouts and sign conventions) imported through `runCsvImport` onto the
+  live sheet; re-uploading each produced zero new rows, with
+  `existingSourceRefs` read fresh from the live sheet each time (not an
+  in-memory array — the actual point of this re-run); the Starling-like
+  file's 2 credits and 3 transfers were excluded; a mapping saved to the
+  real `csv_mappings` Postgres table loaded a second same-layout file
+  silently (no re-inference).
+- **Milestone 3 (Triage), 10/11 checks PASS, 1 N/A.** Supplier grouping,
+  read back from the live sheet via `groupBySupplier`, gave correct
+  counts/mixed-flags/totals (Amazon count=2 mixed=true, Netflix
+  mixed=false, Screwfix total=£74.30). A supplier decision
+  (`decideSupplier` → Screwfix "business") wrote the resulting
+  status/needs_review patches to the live sheet in a **single**
+  `batchUpdateCells` call for all 3 rows (not one call per row), and
+  wrote a new `vendor_rules` row. Undo (a second single batched call)
+  restored every Screwfix row exactly to its pre-decision state (status,
+  amount, date, needs_review all compared post-undo vs. a pre-decision
+  snapshot). Stage 2 (`categoriseItems`) wrote the SA103 box to both
+  Amazon rows on the live sheet; Stage 3 (`resolveFlagged`) cleared a
+  flagged row's `needs_review` and wrote its note, both confirmed by a
+  live re-read. **N/A: "keyboard-only operation can sort five
+  suppliers"** — this is a browser-interaction assertion
+  (`TriageClient.tsx`'s keyboard shortcuts) with no `WorkbookStore`
+  surface to assert against; it was verified manually in the browser
+  preview earlier in the build (see "UI wired to the real backend") but
+  is not re-verified by this script. Reported as not-covered rather than
+  silently dropped.
+- **Milestone 4 (Aggregator), all 6 checks PASS, plus one interface-gap
+  finding (not a fake-vs-real divergence).** Amazon card lines were read
+  back from the live sheet (the same rows milestone 2 just imported) and
+  matched against the fixture order-email mailbox via
+  `matchAggregatorOrders`: the multi-item order (£34.30 = £21.50 digital
+  calipers + £12.80 M3 fasteners) and the single-item order (£37.99 HDMI
+  cable) both drilled in to the correct line items. `buildSplitRows`
+  wrote two split rows to the live sheet that, read back, summed exactly
+  to the £34.30 charge. The fixture PayPal receipt
+  (`msg_midjourney_paypal_2025_08`), run through the real
+  `buildTransactionFromScanResult`, wrote and read back a row filed under
+  "Midjourney" with a "(via PayPal)" tag in the description.
+  **Finding, surfaced while building this check, not by the check
+  itself:** `src/lib/workbook/store.ts`'s `WorkbookStore` interface has
+  **no row-delete method** (only `createSpreadsheet`, `ensureTabs`,
+  `writeHeaderRow`, `appendRows`, `readTab`, `batchUpdateCells`,
+  `shareEditor`), yet `src/lib/aggregator/split.ts`'s doc comment states
+  split rows "replace the single aggregate row entirely... the caller
+  deletes the original row in the same batched write that appends
+  these." That deletion is not achievable by any current implementation,
+  real or fake — the original aggregate row (`amex-like.csv:26` in this
+  run) is confirmed still present alongside the two split rows after the
+  split. This is a genuine implementation gap in `split.ts`'s design
+  claim versus `WorkbookStore`'s actual surface, identical in both the
+  fake and the real store (so it is not something this live re-run
+  "found" that the fake was hiding) — logged here because it was
+  discovered during this pass and directly affects milestone 4's
+  "per-item split writes rows" acceptance wording. Not fixed as part of
+  this check, per Will's "stop and report" instruction; needs either a
+  `deleteRows`/`markSuperseded` addition to `WorkbookStore` or a revised
+  design (e.g. zeroing/flagging the original row instead of deleting it)
+  before milestone 4 can be called fully spec-compliant.
+
 ## The four upload/scan/connect flows (the last undesigned UI)
 
 - **Status: all four built and verified against real infra (2026-07-08),
