@@ -336,11 +336,12 @@ describe("check-sheet", () => {
     expect(isBlankRow(tx, [false])).toBe(false);
   });
 
-  it("builds a row in column order, leaves formula columns blank and rejects unknown headers", () => {
+  it("builds a row in column order that stops before the formula columns and rejects unknown headers", () => {
     const tx = tab("Transactions");
     const row = rowFromRecord(tx, { ID: "A1", Date: "2025-04-06", "GBP amount": 12.5, Confirmed: true });
-    expect(row).toHaveLength(29);
-    expect([row[0], row[1], row[6], row[22], row[25], row[28]]).toEqual(["A1", "2025-04-06", 12.5, true, "", ""]);
+    expect(row).toHaveLength(25);
+    expect([row[0], row[1], row[6], row[22], row[24]]).toEqual(["A1", "2025-04-06", 12.5, true, ""]);
+    expect(() => rowFromRecord(tx, { "Tax year": "2025-26" })).toThrow("is a formula");
     expect(() => rowFromRecord(tx, { Vendor: "x" })).toThrow("no column Vendor");
   });
 });

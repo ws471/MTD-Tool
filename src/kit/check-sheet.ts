@@ -1,10 +1,18 @@
 import type { Cell, SheetsPort } from "./sheets-client";
 import { CATEGORIES, SUMMARY_LAYOUT, colOf, columnLetter, summaryCol, tab, type TabSpec } from "./sheet-spec";
 
-/** Builds a row in a tab's column order from a header-keyed record. Unknown headers throw. */
+/**
+ * Builds a row in a tab's column order from a header-keyed record. The row
+ * stops before the formula columns, which must never be written to.
+ * Unknown headers and formula headers throw.
+ */
 export function rowFromRecord(spec: TabSpec, record: Record<string, Cell>): Cell[] {
-  for (const key of Object.keys(record)) colOf(spec, key);
-  return spec.columns.map((c) => (c.formula ? "" : (record[c.header] ?? "")));
+  const inputs = spec.columns.filter((c) => !c.formula);
+  for (const key of Object.keys(record)) {
+    colOf(spec, key);
+    if (!inputs.some((c) => c.header === key)) throw new Error(`Column ${key} on ${spec.title} is a formula and cannot be written`);
+  }
+  return inputs.map((c) => record[c.header] ?? "");
 }
 
 /**
