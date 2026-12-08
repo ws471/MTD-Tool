@@ -16,7 +16,7 @@ const TAB = "_proof";
 
 function spreadsheetIdFrom(arg: string): string {
   const m = arg.match(/\/spreadsheets\/d\/([A-Za-z0-9_-]+)/);
-  return m ? m[1] : arg;
+  return m?.[1] ?? arg;
 }
 
 async function main(): Promise<void> {
@@ -62,8 +62,8 @@ async function main(): Promise<void> {
       sheets.spreadsheets.values.get({ spreadsheetId, range: `${TAB}!A1:E1`, valueRenderOption }),
     ),
   );
-  const got = values.data.values?.[0] ?? [];
-  const gotFormula = formulas.data.values?.[0] ?? [];
+  const got = values?.data.values?.[0] ?? [];
+  const gotFormula = formulas?.data.values?.[0] ?? [];
   console.log(`Fetched values:   ${JSON.stringify(got)}`);
   console.log(`Fetched formulas: ${JSON.stringify(gotFormula)}`);
 
