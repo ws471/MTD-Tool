@@ -36,7 +36,7 @@ Update this list in the same commit as the step it records. A session that has l
 11. [ ] Gaps report.
 12. [ ] Allowability check.
 13. [ ] Summary for 2025-26.
-14. [ ] Dashboard.
+14. [ ] Dashboard. Page and Apps Script written; page checked on sample data; not yet installed in the Sheet.
 15. [ ] 2026-27 run.
 
 ## Kit commands built so far
@@ -45,6 +45,13 @@ Update this list in the same commit as the step it records. A session that has l
 - `init-sheet [--dry-run]` builds tabs, headers, dropdowns and formulas. Safe to run again: it never clears a tab that holds rows and stops if a tab has different headers.
 - `import-statements --account starling [--dry-run]` parses every Starling CSV in the statements folder, rejects any that does not reconcile, and commits the rest. Safe to run again: rows already on the Sheet are skipped.
 - `check-sheet` proves the Sheet's formulas with probe rows. Runs only while Transactions is empty.
+
+## Dashboard
+
+-  is the review page. Opened outside the Sheet it runs on built-in sample data and saves nothing.  serves it on port 4173.
+-  is the Apps Script side: it reads the tabs by header name and writes only Will's review entries. It has not yet been installed in the Sheet or run. To install: Extensions, Apps Script, then add Code.gs and an HTML file named Dashboard.
+- Code.gs expects the Coverage tab to hold a month in column A and the words covered or missing under each account, and Questions options separated by a vertical bar. The  and  commands must write them that way.
+- Will asked on 8 December 2026 to see the dashboard before testing on real statements, so it was built ahead of its place in the build order.
 
 ## Sheet conventions
 

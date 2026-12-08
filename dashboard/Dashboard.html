@@ -1,0 +1,589 @@
+<!DOCTYPE html>
+<html lang="en-GB">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Finance Tool Review</title>
+<meta name="claude:search" content="Review dashboard for a sole trader's tax record. The reviewer marks suppliers as business, personal or mixed, reviews individual charges, decides what can be claimed, answers open questions and reads totals by expense type and quarter. A ledger-style working tool with a side rail, tables and decision buttons, shown here with sample data.">
+<base target="_top">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600&family=IBM+Plex+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+/* Layout idea: a fixed rail of review stages on the left, one working table per stage on the right. Figures in mono, decisions as buttons in the row. */
+:root {
+  --paper: #f6f7f5;
+  --surface: #ffffff;
+  --ink: #18211f;
+  --muted: #5d6965;
+  --line: #dde2df;
+  --accent: #0e5f52;
+  --accent-soft: #e2efec;
+  --good: #1f7a3d;
+  --warn: #9a5b00;
+  --warn-soft: #fbf0d9;
+  --bad: #a3261f;
+  --bad-soft: #f9e4e2;
+  --entry: #fff8e1;
+  --font-body: "IBM Plex Sans", "Segoe UI", system-ui, sans-serif;
+  --font-figure: "IBM Plex Mono", ui-monospace, Consolas, monospace;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    color-scheme: dark;
+    --paper: #121716; --surface: #1a2120; --ink: #e8eeeb; --muted: #9aa8a3; --line: #2c3634;
+    --accent: #6fc7b6; --accent-soft: #1d3531; --good: #6fcf8a; --warn: #e3b05a; --warn-soft: #3a2f17;
+    --bad: #f08f87; --bad-soft: #40211f; --entry: #2b2a1c;
+  }
+}
+:root[data-theme="dark"] {
+  color-scheme: dark;
+  --paper: #121716; --surface: #1a2120; --ink: #e8eeeb; --muted: #9aa8a3; --line: #2c3634;
+  --accent: #6fc7b6; --accent-soft: #1d3531; --good: #6fcf8a; --warn: #e3b05a; --warn-soft: #3a2f17;
+  --bad: #f08f87; --bad-soft: #40211f; --entry: #2b2a1c;
+}
+* { box-sizing: border-box; }
+html, body { margin: 0; }
+body { background: var(--paper); color: var(--ink); font: 14px/1.45 var(--font-body); }
+button, input, select, textarea { font: inherit; color: inherit; }
+:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.num { font-family: var(--font-figure); font-variant-numeric: tabular-nums; text-align: right; white-space: nowrap; }
+.muted { color: var(--muted); }
+.small { font-size: 12px; }
+
+.app { display: grid; grid-template-columns: 220px minmax(0, 1fr); min-height: 100vh; }
+.rail { background: var(--surface); border-right: 1px solid var(--line); padding: 18px 12px; display: flex; flex-direction: column; gap: 18px; position: sticky; top: 0; height: 100vh; overflow-y: auto; }
+.brand { font-weight: 600; font-size: 15px; padding: 0 8px; }
+.brand span { display: block; font-weight: 400; color: var(--muted); font-size: 12px; }
+.nav { display: flex; flex-direction: column; gap: 2px; }
+.nav button { display: flex; justify-content: space-between; align-items: center; gap: 8px; width: 100%; text-align: left; background: none; border: 0; border-radius: 6px; padding: 8px; cursor: pointer; }
+.nav button:hover { background: var(--paper); }
+.nav button[aria-current="page"] { background: var(--accent-soft); color: var(--accent); font-weight: 600; }
+.count { font-family: var(--font-figure); font-size: 12px; border-radius: 10px; padding: 1px 7px; background: var(--warn-soft); color: var(--warn); }
+.count.zero { background: transparent; color: var(--muted); }
+.year { display: flex; border: 1px solid var(--line); border-radius: 6px; overflow: hidden; }
+.year button { flex: 1; border: 0; background: none; padding: 6px 4px; cursor: pointer; font-family: var(--font-figure); font-size: 12px; }
+.year button[aria-pressed="true"] { background: var(--ink); color: var(--surface); }
+.rail-foot { margin-top: auto; padding: 0 8px; }
+
+main { padding: 20px 28px 60px; min-width: 0; }
+.banner { background: var(--warn-soft); color: var(--warn); border-radius: 6px; padding: 8px 12px; margin-bottom: 16px; font-size: 13px; }
+h1 { font-size: 22px; font-weight: 600; margin: 0 0 4px; text-wrap: balance; }
+h2 { font-size: 15px; font-weight: 600; margin: 0; }
+.lede { color: var(--muted); margin: 0 0 18px; max-width: 70ch; }
+.panel { background: var(--surface); border: 1px solid var(--line); border-radius: 8px; }
+.panel + .panel, .stack > * + * { margin-top: 16px; }
+.panel-head { padding: 12px 16px; border-bottom: 1px solid var(--line); display: flex; align-items: baseline; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
+.scroll { overflow-x: auto; }
+
+table { border-collapse: collapse; width: 100%; }
+th { text-align: left; font-weight: 500; font-size: 12px; color: var(--muted); padding: 8px 12px; border-bottom: 1px solid var(--line); white-space: nowrap; }
+td { padding: 9px 12px; border-bottom: 1px solid var(--line); vertical-align: top; }
+tbody tr:last-child td { border-bottom: 0; }
+th.num { text-align: right; }
+tr.total td { font-weight: 600; border-top: 2px solid var(--ink); }
+tr.focus > td:first-child { box-shadow: inset 3px 0 0 var(--accent); }
+tr.done > td { background: color-mix(in srgb, var(--paper) 60%, transparent); }
+
+.pill { display: inline-block; border-radius: 4px; padding: 1px 7px; font-size: 12px; background: var(--paper); border: 1px solid var(--line); white-space: nowrap; }
+.pill.good { background: transparent; border-color: var(--good); color: var(--good); }
+.pill.warn { background: var(--warn-soft); border-color: transparent; color: var(--warn); }
+.pill.bad { background: var(--bad-soft); border-color: transparent; color: var(--bad); }
+.pill.accent { background: var(--accent-soft); border-color: transparent; color: var(--accent); }
+
+.seg { display: inline-flex; border: 1px solid var(--line); border-radius: 6px; overflow: hidden; background: var(--surface); }
+.seg button { border: 0; border-right: 1px solid var(--line); background: none; padding: 5px 9px; cursor: pointer; white-space: nowrap; }
+.seg button:last-child { border-right: 0; }
+.seg button:hover { background: var(--paper); }
+.seg button[aria-pressed="true"] { background: var(--accent); color: var(--surface); font-weight: 500; }
+.seg button.suggested:not([aria-pressed="true"]) { box-shadow: inset 0 -2px 0 var(--accent); }
+.btn { border: 1px solid var(--line); background: var(--surface); border-radius: 6px; padding: 6px 12px; cursor: pointer; }
+.btn:hover { border-color: var(--ink); }
+.btn.primary { background: var(--accent); border-color: var(--accent); color: var(--surface); font-weight: 500; }
+.btn.link { border: 0; background: none; color: var(--accent); padding: 0; text-decoration: underline; text-align: left; font-weight: 500; }
+.wide { min-width: 200px; }
+select, input[type="text"], input[type="search"], input[type="number"], textarea { background: var(--entry); border: 1px solid var(--line); border-radius: 6px; padding: 5px 8px; max-width: 100%; }
+select:disabled { background: transparent; color: var(--muted); }
+textarea { width: 100%; min-height: 54px; resize: vertical; }
+
+.toolbar { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; margin-bottom: 12px; }
+.chips { display: flex; gap: 6px; flex-wrap: wrap; }
+.chip { border: 1px solid var(--line); background: var(--surface); border-radius: 14px; padding: 3px 11px; cursor: pointer; }
+.chip[aria-pressed="true"] { background: var(--ink); color: var(--surface); border-color: var(--ink); }
+.progress { height: 6px; background: var(--line); border-radius: 3px; overflow: hidden; }
+.progress > i { display: block; height: 100%; background: var(--accent); }
+.spacer { flex: 1; }
+kbd { font-family: var(--font-figure); font-size: 11px; border: 1px solid var(--line); border-bottom-width: 2px; border-radius: 4px; padding: 0 4px; background: var(--surface); }
+
+.stages { list-style: none; margin: 0; padding: 0; }
+.stages li { display: grid; grid-template-columns: 22px minmax(0, 1fr) auto; gap: 10px; align-items: center; padding: 10px 16px; border-bottom: 1px solid var(--line); }
+.stages li:last-child { border-bottom: 0; }
+.dot { width: 12px; height: 12px; border-radius: 50%; border: 2px solid var(--line); justify-self: center; }
+.dot.done { background: var(--good); border-color: var(--good); }
+.dot.now { background: var(--warn); border-color: var(--warn); }
+.needs { display: grid; grid-template-columns: repeat(auto-fit, minmax(190px, 1fr)); gap: 12px; }
+.need { background: var(--surface); border: 1px solid var(--line); border-left: 4px solid var(--warn); border-radius: 8px; padding: 12px 14px; cursor: pointer; text-align: left; }
+.need.clear { border-left-color: var(--good); }
+.need b { display: block; font: 500 24px/1.1 var(--font-figure); }
+.cov td, .cov th { text-align: center; padding: 6px 8px; }
+.cov td:first-child, .cov th:first-child { text-align: left; }
+.cell { display: inline-block; width: 22px; height: 14px; border-radius: 3px; background: var(--accent); }
+.cell.missing { background: var(--bad); }
+.cell.none { background: transparent; border: 1px dashed var(--line); }
+
+.sub { background: var(--paper); }
+.sub td { padding: 6px 12px; font-size: 13px; }
+.detail { padding: 10px 16px 14px 44px; background: var(--paper); border-bottom: 1px solid var(--line); }
+.card { padding: 16px; border-bottom: 1px solid var(--line); display: grid; grid-template-columns: minmax(0, 1fr) minmax(260px, 340px); gap: 20px; }
+.card:last-child { border-bottom: 0; }
+.card p { margin: 6px 0; max-width: 68ch; }
+.decide { display: flex; flex-direction: column; gap: 8px; align-items: flex-start; }
+.q { padding: 14px 16px; border-bottom: 1px solid var(--line); }
+.q:last-child { border-bottom: 0; }
+.q p { margin: 4px 0 8px; max-width: 70ch; }
+.row { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+.toast { position: fixed; right: 20px; bottom: 20px; background: var(--ink); color: var(--surface); border-radius: 6px; padding: 8px 14px; font-size: 13px; opacity: 0; transition: opacity .2s; pointer-events: none; }
+.toast.show { opacity: 1; }
+@media (prefers-reduced-motion: reduce) { .toast { transition: none; } }
+
+@media (max-width: 820px) {
+  .app { grid-template-columns: minmax(0, 1fr); }
+  .rail { position: static; height: auto; border-right: 0; border-bottom: 1px solid var(--line); padding: 12px 16px; gap: 10px; }
+  .nav { flex-direction: row; overflow-x: auto; }
+  .nav button { width: auto; white-space: nowrap; }
+  .rail-foot { display: none; }
+  main { padding: 16px; }
+  .card { grid-template-columns: minmax(0, 1fr); }
+  .detail { padding-left: 16px; }
+}
+</style>
+</head>
+<body>
+<div class="app">
+  <aside class="rail">
+    <div class="brand">Finance Tool<span>Review</span></div>
+    <div class="year" role="group" aria-label="Tax year" id="year"></div>
+    <nav class="nav" id="nav" aria-label="Review stages"></nav>
+    <div class="rail-foot small muted" id="foot"></div>
+  </aside>
+  <main id="main"></main>
+</div>
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+<script>
+"use strict";
+/* ---------------------------------------------------------------------------
+   Data. Inside the Sheet the page asks Apps Script for it. Opened anywhere
+   else it shows the sample below, and nothing is saved.
+--------------------------------------------------------------------------- */
+var LIVE = typeof google !== "undefined" && google.script && google.script.run;
+var MARKS = [
+  { value: "Business", label: "Business", key: "b" },
+  { value: "Personal", label: "Personal", key: "p" },
+  { value: "Mixed", label: "Mixed", key: "m" },
+  { value: "Don't know", label: "Don't know", key: "d" },
+  { value: "Business, check allowable", label: "Check allowable", key: "c" }
+];
+var OUTCOMES = ["allowable", "not allowable", "part allowable", "capital item"];
+var CATEGORIES = [
+  ["Cost of goods bought for resale or goods used", 17], ["Construction industry payments to subcontractors", 18],
+  ["Wages, salaries and other staff costs", 19], ["Car, van and travel expenses", 20],
+  ["Rent, rates, power and insurance costs", 21], ["Repairs and maintenance of property and equipment", 22],
+  ["Phone, fax, stationery and other office costs", 23], ["Advertising and business entertainment costs", 24],
+  ["Interest on bank and other loans", 25], ["Bank, credit card and other financial charges", 26],
+  ["Irrecoverable debts written off", 27], ["Accountancy, legal and other professional fees", 28],
+  ["Depreciation and loss or profit on sale of assets", 29], ["Other business expenses", 30]
+];
+var T = { goods: CATEGORIES[0][0], travel: CATEGORIES[3][0], premises: CATEGORIES[4][0], office: CATEGORIES[6][0], advertising: CATEGORIES[7][0], bank: CATEGORIES[9][0], fees: CATEGORIES[11][0], other: CATEGORIES[13][0] };
+
+function sampleData() {
+  function s(row, name, descriptors, charges, total, accounts, sMark, sType, basis, mark, type) {
+    return { row: row, name: name, descriptors: descriptors, charges: charges, total: total, accounts: accounts, suggestedMark: sMark, suggestedType: sType || "", basis: basis, mark: mark || "", type: type || "", investigation: "", note: "" };
+  }
+  var suppliers = [
+    s(2, "Amazon", "AMAZON.CO.UK*, AMZNMKTPLACE, AMAZON PRIME", 61, 2847.16, "Amex (Khara), Amex (Will), Barclaycard", "Mixed", "", "recognised"),
+    s(3, "OSH Cut", "OSH CUT INC", 14, 2312.40, "Amex (Will), PayPal", "Business", T.goods, "recognised", "Business", T.goods),
+    s(4, "Adobe", "ADOBE *CREATIVE CLOUD, ADOBE SYSTEMS", 12, 683.76, "Barclaycard", "Business", T.office, "recognised", "Business", T.office),
+    s(5, "Anthropic", "ANTHROPIC, CLAUDE.AI SUBSCRIPTION", 15, 1962.00, "Amex (Will), Amex (Khara)", "Business", T.office, "recognised", "Business", T.office),
+    s(6, "Tesco", "TESCO STORES, TESCO PFS", 97, 5410.22, "Starling", "Personal", "", "recognised", "Personal"),
+    s(7, "Trainline", "TRAINLINE.COM, TRAINLINE", 23, 1184.90, "Amex (Will), Starling", "Mixed", T.travel, "recognised"),
+    s(8, "British Airways", "BRITISH AIRWAYS, BA.COM", 3, 1436.55, "Amex (Will)", "Business, check allowable", T.travel, "recognised"),
+    s(9, "The Ivy", "THE IVY MARYLEBONE", 2, 318.40, "Amex (Will)", "Business, check allowable", T.advertising, "recognised"),
+    s(10, "Screwfix", "SCREWFIX DIRECT", 19, 742.31, "Amex (Khara), Starling", "Mixed", T.goods, "recognised"),
+    s(11, "Figma", "FIGMA MONTHLY RENEWAL", 12, 172.80, "Barclaycard", "Business", T.office, "recognised"),
+    s(12, "Xometry", "XOMETRY EUROPE GMBH", 4, 1890.12, "PayPal", "Business", T.goods, "looked up"),
+    s(13, "SQ *BLUEBIRD", "SQ *BLUEBIRD LONDON", 6, 87.30, "Starling", "Don't know", "", "unknown"),
+    s(14, "Octopus Energy", "OCTOPUS ENERGY", 12, 1648.00, "Starling", "Business, check allowable", T.premises, "recognised"),
+    s(15, "EE", "EE LIMITED", 12, 468.00, "Starling", "Mixed", T.office, "recognised"),
+    s(16, "Netflix", "NETFLIX.COM", 12, 155.88, "Starling", "Personal", "", "recognised", "Personal"),
+    s(17, "Wise", "WISE FEE, WISE CONVERSION FEE", 9, 61.47, "Wise", "Business", T.bank, "recognised", "Business", T.bank),
+    s(18, "Shell", "SHELL OXFORD RD, SHELL", 28, 1532.76, "Starling, Amex (Khara)", "Mixed", T.travel, "recognised"),
+    s(19, "Apple", "APPLE.COM/BILL, APPLE STORE R245", 17, 2204.83, "Amex (Will), Barclaycard", "Mixed", "", "recognised"),
+    s(20, "Hartley & Co Accountants", "HARTLEY AND CO", 2, 960.00, "Starling", "Business", T.fees, "looked up"),
+    s(21, "FOSHAN JNX TRADING", "PAYPAL *FOSHANJNX", 2, 406.18, "PayPal", "Don't know", "", "unknown"),
+    s(22, "Google Workspace", "GOOGLE*GSUITE WILLIAM.IM", 12, 165.60, "Barclaycard", "Business", T.office, "recognised"),
+    s(23, "Uber", "UBER *TRIP, UBER* EATS", 31, 612.44, "Amex (Will)", "Mixed", T.travel, "recognised"),
+    s(24, "IKEA", "IKEA LTD WEMBLEY", 3, 529.00, "Amex (Khara)", "Mixed", "", "recognised"),
+    s(25, "Protolabs", "PROTO LABS LTD", 5, 3120.75, "Amex (Will)", "Business", T.goods, "recognised")
+  ];
+  suppliers[11].investigation = "Square reader at a cafe near the Shoreditch studio. Six charges between £9 and £19, all on weekdays at lunchtime. No receipts in any mailbox.";
+  suppliers[19].investigation = "PayPal names the seller as Foshan JNX Trading Co. Two order emails in the Product&Brands mailbox list aluminium extrusion samples.";
+  function c(id, supplier, date, desc, amount, account, detail, scope, type) {
+    return { id: id, supplier: supplier, date: date, description: desc, amount: amount, account: account, detail: detail || "", scope: scope || "", type: type || "" };
+  }
+  var charges = [
+    c("AXK-3f1a20c9b1", "Amazon", "2025-05-12", "AMAZON.CO.UK*2K4RT91W5", 34.30, "Amex (Khara)", "Order 204-7719: M4 stainless bolts x200 (£11.80), heat-set inserts (£22.50)"),
+    c("AXK-77c210aa4e", "Amazon", "2025-05-19", "AMZNMKTPLACE", 18.99, "Amex (Khara)", "Order 204-8120: children's paddling pool"),
+    c("AXW-0be4419d52", "Amazon", "2025-06-03", "AMAZON.CO.UK*1H88Q0LK2", 129.00, "Amex (Will)", "Order 204-9004: Wacom stylus replacement"),
+    c("AXW-5a9c0d1177", "Amazon", "2025-06-21", "AMAZON PRIME", 8.99, "Amex (Will)", "Prime membership, monthly"),
+    c("BAR-91d0e2f6a3", "Amazon", "2025-07-08", "AMAZON.CO.UK*7T21MM0P4", 61.47, "Barclaycard", "No order email found for this amount"),
+    c("AXW-c41e88b2d0", "Trainline", "2025-05-06", "TRAINLINE.COM", 84.20, "Amex (Will)", "London Euston to Manchester Piccadilly, return, 7 May"),
+    c("STA-2d7f4a10ce", "Trainline", "2025-08-15", "TRAINLINE", 46.10, "Starling", "London Paddington to Bath Spa, return, Saturday 16 August"),
+    c("AXW-8e02b7f4c6", "Apple", "2025-09-22", "APPLE STORE R245", 1599.00, "Amex (Will)", "MacBook Air 15 inch, receipt R245-88120"),
+    c("BAR-6b1c9930af", "Apple", "2025-10-01", "APPLE.COM/BILL", 8.99, "Barclaycard", "iCloud+ 2TB, monthly"),
+    c("AXK-d3a55e7b19", "Screwfix", "2025-04-28", "SCREWFIX DIRECT", 57.98, "Amex (Khara)", "Receipt: 18V impact driver bits, cable ties, workshop LED batten"),
+    c("STA-40ff2c6e88", "Screwfix", "2025-11-09", "SCREWFIX DIRECT", 112.45, "Starling", "Receipt: bathroom tap, flexi hoses, silicone")
+  ];
+  var allowability = [
+    { row: 2, id: "AL-01", issue: "Client entertaining", rows: "2 charges at The Ivy", total: 318.40, view: "not allowable", reasoning: "Both bills are meals with a client present. Business entertainment is specifically disallowed for tax, even when it helps win work. Staff entertaining would be different, but there is no staff.", ref: "BIM45000", outcome: "", pct: "", note: "" },
+    { row: 3, id: "AL-02", issue: "Laptop bought in the year", rows: "1 charge at Apple, 22 Sep 2025", total: 1599.00, view: "capital item", reasoning: "A laptop lasts several years, so it is equipment, not a running cost. Under the cash basis it can still be deducted in full when paid for. It is listed separately so you can choose how to claim it.", ref: "BIM35000", outcome: "", pct: "", note: "" },
+    { row: 4, id: "AL-03", issue: "Home energy used for work", rows: "12 charges at Octopus Energy", total: 1648.00, view: "part allowable", reasoning: "Energy for a home is private spending, but the part used for work can be claimed on a reasonable basis such as rooms and hours. One room in five, used for work about half the time, gives roughly 10%. The flat rate for working from home is the alternative.", ref: "BIM47820", outcome: "", pct: 10, note: "" },
+    { row: 5, id: "AL-04", issue: "Flights to a trade show with two extra days", rows: "3 charges at British Airways", total: 1436.55, view: "part allowable", reasoning: "The trip to Milan was for a trade show, so the travel has a business purpose. Two of the six days were personal. If the trip would not have happened without the show the flights can still be allowable in full, so this depends on why the trip was booked.", ref: "BIM37000", outcome: "", pct: "", note: "" },
+    { row: 6, id: "AL-05", issue: "Lunches near the studio", rows: "6 charges at SQ *BLUEBIRD", total: 87.30, view: "not allowable", reasoning: "Food at a normal place of work is a cost of living, not of the business. It becomes allowable only on a business journey away from the usual workplace.", ref: "BIM47705", outcome: "not allowable", pct: "", note: "" }
+  ];
+  var questions = [
+    { row: 2, id: "Q-01", raised: "2025-12-08", topic: "Linking", question: "Two Barclaycard payments of £412.30 left Starling on 5 and 6 April 2025, and the Barclaycard statement shows one payment received. Is the second one a payment to a different card?", options: ["Same card, paid twice", "Different card", "Not sure"], answer: "", status: "open" },
+    { row: 3, id: "Q-02", raised: "2025-12-08", topic: "Invoices", question: "Invoice PB-2025-031 for $4,200 has two possible Wise receipts: $4,200.00 on 3 July and $4,200.00 on 1 August. Which one paid it?", options: ["3 July", "1 August"], answer: "", status: "open" },
+    { row: 4, id: "Q-03", raised: "2025-12-08", topic: "Currency", question: "Use the rate Wise applied for dollar income and the Wise fee, or an HMRC published rate?", options: ["Wise rate", "HMRC monthly rate", "HMRC yearly average"], answer: "Wise rate", status: "answered" }
+  ];
+  var gaps = [
+    { type: "Month with no statement", date: "2025-08-01", supplier: "", amount: "", account: "Amex (Khara)", detail: "No statement covers August 2025" },
+    { type: "Month with no statement", date: "2026-01-01", supplier: "", amount: "", account: "PayPal", detail: "No statement covers January 2026" },
+    { type: "Business charge with no receipt", date: "2025-07-08", supplier: "Protolabs", amount: 640.20, account: "Amex (Will)", detail: "No email within three days for this amount" },
+    { type: "Business charge with no receipt", date: "2025-09-14", supplier: "OSH Cut", amount: 188.00, account: "PayPal", detail: "PayPal transaction 7KX20411AB has no order email" },
+    { type: "Business charge with no receipt", date: "2025-11-30", supplier: "Wise", amount: 6.12, account: "Wise", detail: "Fee shown on the statement only" },
+    { type: "Receipt with no matching charge", date: "2025-06-17", supplier: "Fusion 360 (Autodesk)", amount: 564.00, account: "", detail: "Receipt in the william.im mailbox. No charge on any statement, which suggests a card is missing from the statements folder" },
+    { type: "Invoice with no payment", date: "2026-02-10", supplier: "PB-2026-004", amount: 3100.00, account: "", detail: "Raised 10 February 2026 in dollars. No Wise receipt yet" }
+  ];
+  var accounts = ["Starling", "Barclaycard", "Amex (Will)", "Amex (Khara)", "PayPal", "Wise"];
+  var months = ["2025-04", "2025-05", "2025-06", "2025-07", "2025-08", "2025-09", "2025-10", "2025-11", "2025-12", "2026-01", "2026-02", "2026-03"];
+  var coverage = months.map(function (m, i) {
+    return { month: m, cells: accounts.map(function (a) {
+      if (a === "Amex (Will)" && i === 0) return "none";
+      if (a === "Amex (Khara)" && m === "2025-08") return "missing";
+      if (a === "PayPal" && m === "2026-01") return "missing";
+      return "ok";
+    }) };
+  });
+  var figures = {};
+  figures[T.goods] = [1840.10, 2210.44, 1622.90, 980.35];
+  figures[T.travel] = [312.60, 148.20, 402.15, 96.40];
+  figures[T.office] = [742.14, 755.90, 761.02, 748.33];
+  figures[T.bank] = [14.22, 18.90, 12.10, 16.25];
+  figures[T.fees] = [0, 480.00, 0, 480.00];
+  return {
+    live: false,
+    stages: [
+      { name: "Statements parsed", state: "done", note: "6 accounts, 2,318 payments. 2 months missing" },
+      { name: "Linked and invoices matched", state: "done", note: "412 transfers and card payments paired. 2 questions for you" },
+      { name: "Suppliers named", state: "done", note: "24 suppliers. 2 unknown" },
+      { name: "First review", state: "now", note: "Mark each supplier" },
+      { name: "Receipts fetched from email", state: "wait", note: "Opens after the first review" },
+      { name: "Second review", state: "wait", note: "Charges of mixed suppliers, line by line" },
+      { name: "Gaps report", state: "wait", note: "" },
+      { name: "Allowability check", state: "wait", note: "" },
+      { name: "Summary", state: "wait", note: "" }
+    ],
+    suppliers: suppliers, charges: charges, allowability: allowability, questions: questions, gaps: gaps,
+    accounts: accounts,
+    years: {
+      "2025-26": { coverage: coverage, figures: figures, income: [9200.00, 12450.00, 8830.00, 10120.00], notCounted: 6412.88,
+        other: [["Salary", 9100.00], ["PAYE tax deducted", 0], ["Dividends", 14500.00]],
+        capital: [["2025-09-22", "Apple", "MacBook Air 15 inch", 1599.00]] },
+      "2026-27": { coverage: [], figures: {}, income: [0, 0, 0, 0], notCounted: 0, other: [["Salary", 0], ["PAYE tax deducted", 0], ["Dividends", 0]], capital: [] }
+    }
+  };
+}
+
+/* ---------------------------------------------------------------------------
+   State and helpers
+--------------------------------------------------------------------------- */
+var S = { data: null, view: "overview", year: "2025-26", filter: "todo", search: "", open: {}, focus: 0 };
+var VIEWS = [["overview", "Overview"], ["suppliers", "Suppliers"], ["charges", "Mixed charges"], ["allowability", "Allowability"], ["questions", "Questions"], ["gaps", "Gaps"], ["summary", "Summary"]];
+var $ = function (id) { return document.getElementById(id); };
+function esc(v) { return String(v == null ? "" : v).replace(/[&<>"']/g, function (ch) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[ch]; }); }
+function money(n) { if (n === "" || n == null) return ""; var v = Number(n); return (v < 0 ? "−" : "") + "£" + Math.abs(v).toLocaleString("en-GB", { minimumFractionDigits: 2, maximumFractionDigits: 2 }); }
+function day(iso) { var p = String(iso).split("-"); var m = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"]; return p.length === 3 ? Number(p[2]) + " " + m[Number(p[1]) - 1] + " " + p[0] : (p.length === 2 ? m[Number(p[1]) - 1] + " " + p[0] : iso); }
+function sum(list, f) { return list.reduce(function (t, x) { return t + (Number(f(x)) || 0); }, 0); }
+function needsType(mark) { return mark === "Business" || mark === "Business, check allowable"; }
+function supplierDone(s) { return s.mark !== "" && (!needsType(s.mark) || s.type !== ""); }
+function mixedNames() { return S.data.suppliers.filter(function (s) { return s.mark === "Mixed"; }).map(function (s) { return s.name; }); }
+function mixedCharges() { var names = mixedNames(); return S.data.charges.filter(function (c) { return names.indexOf(c.supplier) >= 0; }); }
+function chargeDone(c) { return c.scope === "personal" || (c.scope === "business" && c.type !== ""); }
+function counts() {
+  var d = S.data;
+  return {
+    suppliers: d.suppliers.filter(function (s) { return !supplierDone(s); }).length,
+    charges: mixedCharges().filter(function (c) { return !chargeDone(c); }).length,
+    allowability: d.allowability.filter(function (a) { return a.outcome === ""; }).length,
+    questions: d.questions.filter(function (q) { return q.status === "open"; }).length,
+    gaps: d.gaps.length
+  };
+}
+var toastTimer;
+function toast(text) { var t = $("toast"); t.textContent = text; t.classList.add("show"); clearTimeout(toastTimer); toastTimer = setTimeout(function () { t.classList.remove("show"); }, 1800); }
+/* Every decision goes through here. In the Sheet it is written at once; on sample data nothing is saved. */
+function save(fn, payload) {
+  if (!LIVE) return toast("Sample data: not saved");
+  google.script.run.withSuccessHandler(function () { toast("Saved to the Sheet"); })
+    .withFailureHandler(function (e) { toast("Not saved: " + (e && e.message ? e.message : e)); })[fn](payload);
+}
+function typeSelect(id, value, disabled, attrs) {
+  return '<select id="' + id + '" ' + attrs + (disabled ? " disabled" : "") + ' aria-label="Expense type"><option value="">' + (disabled ? "No expense type" : "Choose expense type") + "</option>" +
+    CATEGORIES.map(function (c) { return '<option value="' + esc(c[0]) + '"' + (c[0] === value ? " selected" : "") + ">" + esc(c[0]) + "</option>"; }).join("") + "</select>";
+}
+
+/* ---------------------------------------------------------------------------
+   Views
+--------------------------------------------------------------------------- */
+function renderChrome() {
+  var n = counts();
+  $("nav").innerHTML = VIEWS.map(function (v) {
+    var k = n[v[0]];
+    var badge = k === undefined ? "" : '<span class="count' + (k === 0 ? " zero" : "") + '">' + k + "</span>";
+    return '<button data-view="' + v[0] + '"' + (S.view === v[0] ? ' aria-current="page"' : "") + "><span>" + v[1] + "</span>" + badge + "</button>";
+  }).join("");
+  $("year").innerHTML = Object.keys(S.data.years).map(function (y) { return '<button data-year="' + y + '" aria-pressed="' + (S.year === y) + '">' + y + "</button>"; }).join("");
+  $("foot").innerHTML = S.data.live ? "Connected to the Sheet. Each decision is saved as you make it." : "Sample data. Open this from the Sheet to work on the real record.";
+}
+function banner() { return S.data.live ? "" : '<div class="banner">Sample data, made up to show how the review works. Nothing here is saved, and none of these figures are yours.</div>'; }
+
+function viewOverview() {
+  var d = S.data, n = counts(), y = d.years[S.year];
+  var needs = [
+    ["suppliers", n.suppliers, "suppliers to mark", money(sum(d.suppliers.filter(function (s) { return !supplierDone(s); }), function (s) { return s.total; })) + " of spending"],
+    ["charges", n.charges, "charges to review", "Line by line, for mixed suppliers"],
+    ["allowability", n.allowability, "allowability decisions", money(sum(d.allowability.filter(function (a) { return a.outcome === ""; }), function (a) { return a.total; })) + " in doubt"],
+    ["questions", n.questions, "open questions", "Things the run could not settle"],
+    ["gaps", n.gaps, "gaps", "Missing statements and receipts"]
+  ];
+  var cov = y.coverage.length === 0 ? '<div style="padding:16px" class="muted">No statements imported for ' + S.year + " yet.</div>" :
+    '<div class="scroll"><table class="cov"><thead><tr><th>Month</th>' + d.accounts.map(function (a) { return "<th>" + esc(a) + "</th>"; }).join("") + "</tr></thead><tbody>" +
+    y.coverage.map(function (r) { return "<tr><td>" + day(r.month) + "</td>" + r.cells.map(function (c) { return '<td><span class="cell ' + (c === "ok" ? "" : c) + '" title="' + (c === "ok" ? "Statement covers this month" : c === "missing" ? "No statement for this month" : "Account not open") + '"></span></td>'; }).join("") + "</tr>"; }).join("") +
+    "</tbody></table></div>";
+  return banner() + "<h1>Where the " + S.year + " record stands</h1><p class=\"lede\">Each stage builds on the one before. The run stops at your reviews and carries on when you say the Sheet is ready.</p>" +
+    '<div class="stack"><div class="needs">' + needs.map(function (x) {
+      return '<button class="need' + (x[1] === 0 ? " clear" : "") + '" data-view="' + x[0] + '"><b>' + x[1] + "</b>" + x[2] + '<div class="small muted">' + x[3] + "</div></button>";
+    }).join("") + "</div>" +
+    '<div class="panel"><div class="panel-head"><h2>Stages</h2></div><ol class="stages">' + d.stages.map(function (st) {
+      return '<li><span class="dot ' + (st.state === "done" ? "done" : st.state === "now" ? "now" : "") + '"></span><div><div>' + esc(st.name) + '</div><div class="small muted">' + esc(st.note) + "</div></div>" +
+        '<span class="pill ' + (st.state === "done" ? "good" : st.state === "now" ? "warn" : "") + '">' + (st.state === "done" ? "Done" : st.state === "now" ? "Waiting for you" : "Not started") + "</span></li>";
+    }).join("") + "</ol></div>" +
+    '<div class="panel"><div class="panel-head"><h2>Statement coverage</h2><span class="small muted"><span class="cell"></span> covered &nbsp; <span class="cell missing"></span> missing &nbsp; <span class="cell none"></span> account not open</span></div>' + cov + "</div></div>";
+}
+
+function supplierList() {
+  var q = S.search.toLowerCase();
+  return S.data.suppliers.filter(function (s) {
+    if (q && (s.name + " " + s.descriptors).toLowerCase().indexOf(q) < 0) return false;
+    if (S.filter === "todo") return !supplierDone(s);
+    if (S.filter === "all") return true;
+    return s.mark === S.filter;
+  }).sort(function (a, b) { return b.total - a.total; });
+}
+function viewSuppliers() {
+  var all = S.data.suppliers, list = supplierList();
+  var done = all.filter(supplierDone), totalAll = sum(all, function (s) { return s.total; }), totalDone = sum(done, function (s) { return s.total; });
+  if (S.focus >= list.length) S.focus = Math.max(0, list.length - 1);
+  var filters = [["todo", "To do"], ["all", "All"]].concat(MARKS.map(function (m) { return [m.value, m.label]; }));
+  var recognised = all.filter(function (s) { return !supplierDone(s) && s.basis === "recognised" && (s.suggestedMark === "Business" || s.suggestedMark === "Personal"); }).length;
+  var rows = list.map(function (s, i) {
+    var open = !!S.open[s.row];
+    var marks = '<div class="seg" role="group" aria-label="Mark for ' + esc(s.name) + '">' + MARKS.map(function (m) {
+      return '<button data-mark="' + esc(m.value) + '" data-row="' + s.row + '" aria-pressed="' + (s.mark === m.value) + '"' + (s.suggestedMark === m.value ? ' class="suggested" title="Suggested"' : "") + ">" + m.label + "</button>";
+    }).join("") + "</div>";
+    var suggestion = '<span class="pill ' + (s.basis === "unknown" ? "warn" : "accent") + '">' + esc(s.basis) + "</span>";
+    var html = '<tr class="' + (i === S.focus ? "focus " : "") + (supplierDone(s) ? "done" : "") + '" data-index="' + i + '">' +
+      '<td><button class="btn link" data-toggle="' + s.row + '" aria-expanded="' + open + '">' + esc(s.name) + '</button><div class="small muted">' + esc(s.descriptors) + "</div></td>" +
+      '<td class="num">' + s.charges + '</td><td class="num">' + money(s.total) + '</td><td class="small">' + esc(s.accounts) + "</td><td>" + suggestion + "</td>" +
+      "<td>" + marks + '</td><td>' + typeSelect("type-" + s.row, s.type || (needsType(s.mark) ? "" : ""), !needsType(s.mark), 'data-type-row="' + s.row + '"') + "</td></tr>";
+    if (open) {
+      var cs = S.data.charges.filter(function (c) { return c.supplier === s.name; });
+      html += '<tr><td colspan="7" style="padding:0"><div class="detail">' +
+        (s.investigation ? '<p style="margin:0 0 8px"><b>Investigation.</b> ' + esc(s.investigation) + "</p>" : "") +
+        (cs.length ? '<table class="sub"><tbody>' + cs.map(function (c) { return "<tr><td>" + day(c.date) + "</td><td>" + esc(c.description) + '<div class="small muted">' + esc(c.detail) + '</div></td><td class="small">' + esc(c.account) + '</td><td class="num">' + money(c.amount) + "</td></tr>"; }).join("") + "</tbody></table>" +
+          (s.charges > cs.length ? '<div class="small muted" style="padding:6px 12px">Showing ' + cs.length + " of " + s.charges + " charges in this sample.</div>" : "")
+          : '<div class="small muted">The ' + s.charges + " charges are listed on the Transactions tab.</div>") +
+        '<div style="margin-top:10px"><label class="small muted" for="note-' + s.row + '">Note</label><textarea id="note-' + s.row + '" data-note-row="' + s.row + '">' + esc(s.note) + "</textarea></div></div></td></tr>";
+    }
+    return html;
+  }).join("");
+  return banner() + "<h1>Suppliers</h1><p class=\"lede\">One mark per supplier decides what happens to every charge from it. The underlined option is the suggestion. Choose an expense type for anything marked business.</p>" +
+    '<div class="toolbar"><div style="min-width:220px;flex:1"><div class="small muted">' + done.length + " of " + all.length + " suppliers marked, " + money(totalDone) + " of " + money(totalAll) + ' by value</div><div class="progress"><i style="width:' + (totalAll ? Math.round(totalDone / totalAll * 100) : 0) + '%"></i></div></div>' +
+    (recognised ? '<button class="btn" id="accept-all">Accept ' + recognised + " recognised business and personal suggestions</button>" : "") + "</div>" +
+    '<div class="toolbar"><div class="chips" role="group" aria-label="Filter">' + filters.map(function (f) { return '<button class="chip" data-filter="' + esc(f[0]) + '" aria-pressed="' + (S.filter === f[0]) + '">' + f[1] + "</button>"; }).join("") + '</div><span class="spacer"></span>' +
+    '<input type="search" id="search" placeholder="Find a supplier" value="' + esc(S.search) + '" aria-label="Find a supplier"></div>' +
+    '<div class="panel"><div class="scroll"><table><thead><tr><th class="wide">Supplier</th><th class="num">Charges</th><th class="num">Total</th><th>Accounts</th><th>Basis</th><th>Mark</th><th>Expense type</th></tr></thead><tbody>' +
+    (rows || '<tr><td colspan="7" class="muted">Nothing left in this filter.</td></tr>') + "</tbody></table></div></div>" +
+    '<p class="small muted" style="margin-top:10px">Keys: <kbd>J</kbd> <kbd>K</kbd> move, <kbd>B</kbd> business, <kbd>P</kbd> personal, <kbd>M</kbd> mixed, <kbd>D</kbd> don\'t know, <kbd>C</kbd> check allowable, <kbd>A</kbd> accept the suggestion, <kbd>Enter</kbd> show charges.</p>';
+}
+
+function viewCharges() {
+  var names = mixedNames(), all = mixedCharges(), done = all.filter(chargeDone);
+  if (names.length === 0) return banner() + "<h1>Mixed charges</h1><p class=\"lede\">No supplier is marked Mixed yet. Suppliers you mark as Mixed appear here with each charge listed for a decision.</p>";
+  var groups = names.map(function (name) {
+    var cs = all.filter(function (c) { return c.supplier === name; });
+    var s = S.data.suppliers.filter(function (x) { return x.name === name; })[0];
+    var body = cs.length === 0 ? '<tr><td colspan="5" class="muted">Charges and order details arrive after the email stage has run for this supplier.</td></tr>' : cs.map(function (c) {
+      return '<tr class="' + (chargeDone(c) ? "done" : "") + '"><td style="white-space:nowrap">' + day(c.date) + "</td><td>" + esc(c.description) + '<div class="small muted">' + esc(c.detail) + '</div><div class="small muted">' + esc(c.account) + " · " + esc(c.id) + '</div></td><td class="num">' + money(c.amount) + "</td>" +
+        '<td><div class="seg" role="group" aria-label="Scope"><button data-scope="business" data-charge="' + c.id + '" aria-pressed="' + (c.scope === "business") + '">Business</button><button data-scope="personal" data-charge="' + c.id + '" aria-pressed="' + (c.scope === "personal") + '">Personal</button></div></td>' +
+        "<td>" + typeSelect("ctype-" + c.id, c.type, c.scope !== "business", 'data-type-charge="' + c.id + '"') + "</td></tr>";
+    }).join("");
+    return '<div class="panel"><div class="panel-head"><h2>' + esc(name) + '</h2><span class="small muted">' + s.charges + " charges, " + money(s.total) + "</span></div>" +
+      '<div class="scroll"><table><thead><tr><th>Date</th><th>Charge and what the email says</th><th class="num">Amount</th><th>Scope</th><th>Expense type</th></tr></thead><tbody>' + body + "</tbody></table></div></div>";
+  }).join("");
+  return banner() + "<h1>Mixed charges</h1><p class=\"lede\">Suppliers marked Mixed, charge by charge. Each line shows what the order or receipt email says it was for.</p>" +
+    '<div class="toolbar"><div style="min-width:220px;flex:1"><div class="small muted">' + done.length + " of " + all.length + ' charges decided</div><div class="progress"><i style="width:' + (all.length ? Math.round(done.length / all.length * 100) : 0) + '%"></i></div></div></div><div class="stack">' + groups + "</div>";
+}
+
+function viewAllowability() {
+  var items = S.data.allowability;
+  var cards = items.map(function (a) {
+    var viewClass = a.view === "allowable" ? "good" : a.view === "not allowable" ? "bad" : "warn";
+    return '<div class="card"><div><div class="row"><h2>' + esc(a.issue) + '</h2><span class="pill ' + viewClass + '">Claude\'s view: ' + esc(a.view) + "</span></div>" +
+      '<div class="small muted">' + esc(a.rows) + " · " + money(a.total) + "</div><p>" + esc(a.reasoning) + '</p><div class="small muted">HMRC Business Income Manual ' + esc(a.ref) + "</div></div>" +
+      '<div class="decide"><div class="seg" role="group" aria-label="Outcome for ' + esc(a.issue) + '" style="flex-wrap:wrap">' + OUTCOMES.map(function (o) {
+        return '<button data-outcome="' + o + '" data-item="' + a.id + '" aria-pressed="' + (a.outcome === o) + '"' + (a.view === o ? ' class="suggested"' : "") + ">" + o.charAt(0).toUpperCase() + o.slice(1) + "</button>";
+      }).join("") + "</div>" +
+      (a.outcome === "part allowable" ? '<label class="row" for="pct-' + a.id + '">Allowable <input type="number" id="pct-' + a.id + '" data-pct="' + a.id + '" min="0" max="100" step="1" style="width:76px" value="' + esc(a.pct) + '"> % <span class="muted">= ' + money(a.total * (Number(a.pct) || 0) / 100) + "</span></label>" : "") +
+      '<label class="small muted" for="anote-' + a.id + '">Your note</label><textarea id="anote-' + a.id + '" data-anote="' + a.id + '">' + esc(a.note) + "</textarea></div></div>";
+  }).join("");
+  return banner() + "<h1>Allowability</h1><p class=\"lede\">The last gate before any total. Most business payments pass on their expense type. These are the doubtful ones, grouped by issue. Nothing here counts until you set the outcome.</p>" +
+    '<div class="panel">' + (cards || '<div style="padding:16px" class="muted">Nothing is in doubt.</div>') + "</div>";
+}
+
+function viewQuestions() {
+  var qs = S.data.questions.slice().sort(function (a, b) { return (a.status === "open" ? 0 : 1) - (b.status === "open" ? 0 : 1); });
+  return banner() + "<h1>Questions</h1><p class=\"lede\">Where two candidates fit a link or a match, the kit asks and does not guess. Answer here and the next run acts on it.</p>" +
+    '<div class="panel">' + qs.map(function (q) {
+      return '<div class="q"><div class="row"><span class="pill">' + esc(q.topic) + '</span><span class="pill ' + (q.status === "open" ? "warn" : "good") + '">' + esc(q.status) + '</span><span class="small muted">' + esc(q.id) + " · raised " + day(q.raised) + "</span></div><p>" + esc(q.question) + "</p>" +
+        '<div class="row"><div class="seg" role="group" aria-label="Answer">' + q.options.map(function (o) { return '<button data-answer="' + esc(o) + '" data-question="' + q.id + '" aria-pressed="' + (q.answer === o) + '">' + esc(o) + "</button>"; }).join("") + "</div>" +
+        '<input type="text" id="qa-' + q.id + '" data-qtext="' + q.id + '" placeholder="Or type an answer" value="' + (q.options.indexOf(q.answer) < 0 ? esc(q.answer) : "") + '" aria-label="Answer in your own words" style="flex:1;min-width:180px"></div></div>';
+    }).join("") + "</div>";
+}
+
+function viewGaps() {
+  var groups = {};
+  S.data.gaps.forEach(function (g) { (groups[g.type] = groups[g.type] || []).push(g); });
+  return banner() + "<h1>Gaps</h1><p class=\"lede\">What the record cannot yet account for. A receipt with no matching charge usually means an account is missing from the statements folder.</p><div class=\"stack\">" +
+    Object.keys(groups).map(function (type) {
+      return '<div class="panel"><div class="panel-head"><h2>' + esc(type) + '</h2><span class="count">' + groups[type].length + '</span></div><div class="scroll"><table><thead><tr><th>Date</th><th>Supplier or reference</th><th>Account</th><th class="num">Amount</th><th>Detail</th></tr></thead><tbody>' +
+        groups[type].map(function (g) { return '<tr><td style="white-space:nowrap">' + day(g.date) + "</td><td>" + esc(g.supplier) + "</td><td>" + esc(g.account) + '</td><td class="num">' + money(g.amount) + "</td><td>" + esc(g.detail) + "</td></tr>"; }).join("") + "</tbody></table></div></div>";
+    }).join("") + "</div>";
+}
+
+function viewSummary() {
+  var y = S.data.years[S.year], qTotals = [0, 0, 0, 0];
+  var rows = CATEGORIES.map(function (c) {
+    var f = y.figures[c[0]] || [0, 0, 0, 0];
+    f.forEach(function (v, i) { qTotals[i] += v; });
+    var t = sum(f, function (v) { return v; });
+    return '<tr' + (t === 0 ? ' class="muted"' : "") + "><td>" + esc(c[0]) + '</td><td class="num">' + c[1] + "</td>" + f.map(function (v) { return '<td class="num">' + (v ? money(v) : "·") + "</td>"; }).join("") + '<td class="num">' + (t ? money(t) : "·") + "</td></tr>";
+  }).join("");
+  var expenses = sum(qTotals, function (v) { return v; }), income = sum(y.income, function (v) { return v; });
+  var line = function (label, values, total, cls) { return '<tr class="' + cls + '"><td>' + label + "</td><td></td>" + values.map(function (v) { return '<td class="num">' + money(v) + "</td>"; }).join("") + '<td class="num">' + money(total) + "</td></tr>"; };
+  return banner() + "<h1>Summary for " + S.year + "</h1><p class=\"lede\">Totals come from formulas in the Sheet. A payment counts only when its allowability is confirmed, and at its allowable percentage.</p>" +
+    (y.notCounted ? '<div class="banner">' + money(y.notCounted) + " of business payments are not counted yet because their allowability is not confirmed.</div>" : "") +
+    '<div class="stack"><div class="panel"><div class="panel-head"><h2>Sole trade, by quarter</h2><span class="small muted">Quarters run from the 6th: Q1 6 Apr, Q2 6 Jul, Q3 6 Oct, Q4 6 Jan</span></div><div class="scroll"><table><thead><tr><th>Expense type</th><th class="num">SA103 box</th><th class="num">Q1</th><th class="num">Q2</th><th class="num">Q3</th><th class="num">Q4</th><th class="num">Year</th></tr></thead><tbody>' +
+    rows + line("Total expenses counted", qTotals, expenses, "total") + line("Income from invoices", y.income, income, "") +
+    line("Profit before manual claims", y.income.map(function (v, i) { return v - qTotals[i]; }), income - expenses, "total") + "</tbody></table></div></div>" +
+    '<div class="panel"><div class="panel-head"><h2>Aileron figures</h2><span class="small muted">From the P60, dividend records and company accounts</span></div><table><tbody>' + y.other.map(function (o) { return "<tr><td>" + esc(o[0]) + '</td><td class="num">' + money(o[1]) + "</td></tr>"; }).join("") + "</tbody></table></div>" +
+    '<div class="panel"><div class="panel-head"><h2>Capital items</h2><span class="small muted">Listed separately, not in the totals above</span></div>' + (y.capital.length ? "<table><tbody>" + y.capital.map(function (c) { return "<tr><td>" + day(c[0]) + "</td><td>" + esc(c[1]) + "</td><td>" + esc(c[2]) + '</td><td class="num">' + money(c[3]) + "</td></tr>"; }).join("") + "</tbody></table>" : '<div style="padding:16px" class="muted">None.</div>') + "</div></div>";
+}
+
+var RENDER = { overview: viewOverview, suppliers: viewSuppliers, charges: viewCharges, allowability: viewAllowability, questions: viewQuestions, gaps: viewGaps, summary: viewSummary };
+function render(keepFocusId) {
+  renderChrome();
+  $("main").innerHTML = RENDER[S.view]();
+  if (keepFocusId && $(keepFocusId)) { var el = $(keepFocusId); el.focus(); if (el.setSelectionRange && el.type !== "number") { var n = el.value.length; el.setSelectionRange(n, n); } }
+}
+function go(view) { S.view = view; S.focus = 0; try { location.hash = view; } catch (e) {} render(); window.scrollTo(0, 0); }
+
+/* ---------------------------------------------------------------------------
+   Decisions
+--------------------------------------------------------------------------- */
+function byRow(row) { return S.data.suppliers.filter(function (s) { return String(s.row) === String(row); })[0]; }
+function setMark(s, mark) {
+  s.mark = s.mark === mark ? "" : mark;
+  if (!needsType(s.mark)) s.type = "";
+  else if (!s.type && s.suggestedType) s.type = s.suggestedType;
+  save("saveSupplier", { row: s.row, name: s.name, mark: s.mark, type: s.type, note: s.note });
+}
+function acceptSuggestion(s) { if (s.suggestedMark && s.mark !== s.suggestedMark) setMark(s, s.suggestedMark); }
+
+document.addEventListener("click", function (e) {
+  var t = e.target.closest("button"); if (!t) return;
+  var d = t.dataset;
+  if (d.view) return go(d.view);
+  if (d.year) { S.year = d.year; return render(); }
+  if (d.filter) { S.filter = d.filter; S.focus = 0; return render(); }
+  if (d.toggle) { S.open[d.toggle] = !S.open[d.toggle]; return render(); }
+  if (d.mark) { setMark(byRow(d.row), d.mark); return render(); }
+  if (t.id === "accept-all") {
+    S.data.suppliers.forEach(function (s) { if (!supplierDone(s) && s.basis === "recognised" && (s.suggestedMark === "Business" || s.suggestedMark === "Personal")) acceptSuggestion(s); });
+    return render();
+  }
+  if (d.scope) {
+    var c = S.data.charges.filter(function (x) { return x.id === d.charge; })[0];
+    c.scope = c.scope === d.scope ? "" : d.scope; if (c.scope !== "business") c.type = "";
+    save("saveCharge", { id: c.id, scope: c.scope, type: c.type }); return render();
+  }
+  if (d.outcome) {
+    var a = S.data.allowability.filter(function (x) { return x.id === d.item; })[0];
+    a.outcome = a.outcome === d.outcome ? "" : d.outcome;
+    save("saveAllowability", { row: a.row, id: a.id, outcome: a.outcome, pct: a.pct, note: a.note }); return render();
+  }
+  if (d.answer) {
+    var q = S.data.questions.filter(function (x) { return x.id === d.question; })[0];
+    q.answer = q.answer === d.answer ? "" : d.answer; q.status = q.answer ? "answered" : "open";
+    save("saveQuestion", { row: q.row, id: q.id, answer: q.answer, status: q.status }); return render();
+  }
+});
+document.addEventListener("change", function (e) {
+  var d = e.target.dataset;
+  if (d.typeRow) { var s = byRow(d.typeRow); s.type = e.target.value; save("saveSupplier", { row: s.row, name: s.name, mark: s.mark, type: s.type, note: s.note }); return render(); }
+  if (d.typeCharge) { var c = S.data.charges.filter(function (x) { return x.id === d.typeCharge; })[0]; c.type = e.target.value; save("saveCharge", { id: c.id, scope: c.scope, type: c.type }); return render(); }
+  if (d.noteRow) { var n = byRow(d.noteRow); n.note = e.target.value; return save("saveSupplier", { row: n.row, name: n.name, mark: n.mark, type: n.type, note: n.note }); }
+  if (d.pct) { var a = S.data.allowability.filter(function (x) { return x.id === d.pct; })[0]; a.pct = e.target.value; save("saveAllowability", { row: a.row, id: a.id, outcome: a.outcome, pct: a.pct, note: a.note }); return render(e.target.id); }
+  if (d.anote) { var b = S.data.allowability.filter(function (x) { return x.id === d.anote; })[0]; b.note = e.target.value; return save("saveAllowability", { row: b.row, id: b.id, outcome: b.outcome, pct: b.pct, note: b.note }); }
+  if (d.qtext) { var q = S.data.questions.filter(function (x) { return x.id === d.qtext; })[0]; q.answer = e.target.value.trim(); q.status = q.answer ? "answered" : "open"; save("saveQuestion", { row: q.row, id: q.id, answer: q.answer, status: q.status }); return render(); }
+});
+document.addEventListener("input", function (e) { if (e.target.id === "search") { S.search = e.target.value; S.focus = 0; render("search"); } });
+document.addEventListener("keydown", function (e) {
+  if (S.view !== "suppliers" || e.ctrlKey || e.metaKey || e.altKey) return;
+  if (/^(INPUT|SELECT|TEXTAREA)$/.test(e.target.tagName)) return;
+  var list = supplierList(), s = list[S.focus], k = e.key.toLowerCase();
+  if (k === "j") S.focus = Math.min(list.length - 1, S.focus + 1);
+  else if (k === "k") S.focus = Math.max(0, S.focus - 1);
+  else if (!s) return;
+  else if (k === "a") acceptSuggestion(s);
+  else if (k === "enter" && e.target.tagName !== "BUTTON") S.open[s.row] = !S.open[s.row];
+  else { var m = MARKS.filter(function (x) { return x.key === k; })[0]; if (!m) return; setMark(s, m.value); }
+  e.preventDefault(); render();
+  var row = document.querySelector("tr.focus"); if (row && row.scrollIntoView) row.scrollIntoView({ block: "nearest" });
+});
+window.addEventListener("hashchange", function () { var v = location.hash.slice(1); if (RENDER[v] && v !== S.view) { S.view = v; render(); } });
+
+function start(data) {
+  S.data = data;
+  var v = location.hash.slice(1); if (RENDER[v]) S.view = v;
+  render();
+}
+if (LIVE) {
+  $("main").innerHTML = '<p class="muted">Reading the Sheet.</p>';
+  google.script.run.withSuccessHandler(start).withFailureHandler(function (e) { $("main").innerHTML = '<div class="banner">Could not read the Sheet: ' + esc(e && e.message ? e.message : e) + "</div>"; }).getDashboardData();
+} else {
+  start(sampleData());
+}
+</script>
+</body>
+</html>
