@@ -7,6 +7,17 @@ export function rowFromRecord(spec: TabSpec, record: Record<string, Cell>): Cell
   return spec.columns.map((c) => (c.formula ? "" : (record[c.header] ?? "")));
 }
 
+/**
+ * True when a row holds nothing. An unticked checkbox reads back as FALSE on
+ * every row of the tab, so checkbox columns do not count as content.
+ */
+export function isBlankRow(spec: TabSpec, row: Cell[]): boolean {
+  return row.every((cell, i) => {
+    if (spec.columns[i]?.checkbox && (cell === false || cell === "FALSE")) return true;
+    return String(cell).trim() === "";
+  });
+}
+
 export interface CheckResult {
   name: string;
   pass: boolean;
@@ -39,7 +50,7 @@ export async function checkSheet(port: SheetsPort): Promise<CheckResult[]> {
     results.push({ name, pass: JSON.stringify(got) === JSON.stringify(want), detail: `got ${JSON.stringify(got)}, expected ${JSON.stringify(want)}` });
 
   const [existing] = await port.batchGet(["Transactions!A2:Y"]);
-  if ((existing ?? []).some((row) => row.some((c) => String(c).trim() !== ""))) {
+  if ((existing ?? []).some((row) => !isBlankRow(tx, row))) {
     return [{ name: "Transactions is empty before the probe", pass: false, detail: "Transactions already holds rows, so no probe rows were written." }];
   }
 
@@ -78,6 +89,6 @@ export async function checkSheet(port: SheetsPort): Promise<CheckResult[]> {
   }
 
   const [after] = await port.batchGet([`Transactions!A2:${columnLetter(tx.columns.length - 1)}`], "UNFORMATTED_VALUE");
-  add("Probe rows removed and formula columns truly blank", after ?? [], []);
+  add("Probe rows removed and formula columns truly blank", (after ?? []).filter((row) => !isBlankRow(tx, row)), []);
   return results;
 }

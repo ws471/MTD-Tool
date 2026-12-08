@@ -21,7 +21,7 @@ import {
   tab,
 } from "./sheet-spec";
 import { planInit, readExisting, runInit, type ExistingState } from "./init-sheet";
-import { checkSheet, rowFromRecord } from "./check-sheet";
+import { checkSheet, isBlankRow, rowFromRecord } from "./check-sheet";
 import { loadConfig, requireSheetConfig, saveConfig } from "./config";
 import { spreadsheetIdFrom, withRateLimitRetry, type Cell, type Render, type SheetsPort, type SpreadsheetInfo } from "./sheets-client";
 
@@ -324,6 +324,16 @@ describe("check-sheet", () => {
     expect(results).toHaveLength(1);
     expect(results[0]!.pass).toBe(false);
     expect(port.calls.some((c) => c.startsWith("write") || c.startsWith("clear"))).toBe(false);
+  });
+
+  it("treats rows holding only unticked checkboxes as blank", () => {
+    const tx = tab("Transactions");
+    const untouched: Cell[] = Array.from({ length: 23 }, (_, i) => (i === 22 ? false : ""));
+    expect(isBlankRow(tx, untouched)).toBe(true);
+    expect(isBlankRow(tx, untouched.map((c, i) => (i === 22 ? true : c)))).toBe(false);
+    expect(isBlankRow(tx, untouched.map((c, i) => (i === 0 ? "TX-1" : c)))).toBe(false);
+    // FALSE in a column that is not a checkbox is content.
+    expect(isBlankRow(tx, [false])).toBe(false);
   });
 
   it("builds a row in column order, leaves formula columns blank and rejects unknown headers", () => {

@@ -50,6 +50,7 @@ Update this list in the same commit as the step it records. A session that has l
 - Amounts on Transactions are positive for money out and negative for refunds. Income is positive with the role income.
 - Formula columns (tinted blue) are array formulas in the header cell. Never write below them.
 - Yellow headers mark the columns Will fills in during review.
+- Checkbox columns read back as FALSE on every empty row. Commit commands must write to explicit row ranges worked out from column A, never with values.append, which would land below the last checkbox.
 - Dropdown options live on the Lists tab, which `init-sheet` rewrites on each run. Expense types live on the Categories tab.
 
 ## Open items for Will
