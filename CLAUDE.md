@@ -27,9 +27,9 @@ Update this list in the same commit as the step it records. A session that has l
 2. [x] Branch preparation. Old app removed, surviving tests pass.
 3. [x] Sheet structure. `init-sheet` and `check-sheet`.
 4. [ ] One account (stop). Parse Starling and write the rows. Will checks twenty rows. Importer built and tested on fixtures; not yet run on real statements (statements folder was empty on 8 December 2026).
-5. [ ] All statements and coverage (stop).
+5. [ ] All statements and coverage (stop). `coverage` command built and tested on fixtures; importers for Barclaycard, Amex, PayPal and Wise not yet built.
 6. [ ] Linking and invoice matching.
-7. [ ] Supplier list with suggestions (stop). Will does the first review.
+7. [ ] Supplier list with suggestions (stop). Will does the first review. Commands built and tested on fixtures; not yet run on real rows.
 8. [ ] Decisions and investigations.
 9. [ ] Mail index and targeted search. Gmail app passwords needed here.
 10. [ ] Second review support.
@@ -45,12 +45,18 @@ Update this list in the same commit as the step it records. A session that has l
 - `init-sheet [--dry-run]` builds tabs, headers, dropdowns and formulas. Safe to run again: it never clears a tab that holds rows and stops if a tab has different headers.
 - `import-statements --account starling [--dry-run]` parses every Starling CSV in the statements folder, rejects any that does not reconcile, and commits the rest. Safe to run again: rows already on the Sheet are skipped.
 - `check-sheet` proves the Sheet's formulas with probe rows. Runs only while Transactions is empty.
+- `coverage [--dry-run]` re-reads the statements folder and rewrites the Coverage tab: covered, part (a break between statements falls in the month), missing, or blank for a month that has not started. It also compares overlapping exports line by line and exits with an error if they disagree. Only Starling exports are parsed so far, so the other accounts show as missing.
+- `next-suppliers [--size <n>]` prints the next descriptor groups with no name, as JSON. The session names them and suggests a mark, an expense type and a basis.
+- `commit-suppliers --file <json>` checks a batch of names (a list of `key`, `name`, `suggestedMark`, `suggestedType`, `basis`) and saves it to `suppliers.json` in the working cache. A batch with any problem is rejected whole.
+- `build-suppliers [--write]` groups payments and refunds by descriptor and checks the charge count against Transactions. With `--write`, and only once every group is named, it writes the Suppliers tab (kit columns only: Will's Mark, Expense type and Note are never touched, and no row is removed) and fills the Supplier column on Transactions.
+
+The supplier commands are built ahead of steps 5 and 6 and tested on fixtures only. Run them for real only after linking, because linking is what turns card funding and transfers into roles the supplier list leaves out.
 
 ## Dashboard
 
 - `dashboard/Dashboard.html` is the review page. Opened outside the Sheet it runs on built-in sample data and saves nothing. `node dashboard/preview-server.mjs` serves it on port 4173.
 - `dashboard/Code.gs` is the Apps Script side: it reads the tabs by header name and writes only Will's review entries. It has not yet been installed in the Sheet or run. To install: Extensions, Apps Script, then add Code.gs and an HTML file named Dashboard.
-- Code.gs expects the Coverage tab to hold a month in column A and the words covered or missing under each account, and Questions options separated by a vertical bar. The `coverage` and `link` commands must write them that way.
+- Code.gs expects the Coverage tab to hold a month in column A and the words covered, part or missing under each account, and Questions options separated by a vertical bar. The `coverage` command writes them that way; the `link` command must too.
 - Will asked on 8 December 2026 to see the dashboard before testing on real statements, so it was built ahead of its place in the build order.
 
 ## Sheet conventions
@@ -66,7 +72,7 @@ Update this list in the same commit as the step it records. A session that has l
 
 1. Exchange rate for dollar income and the Wise fee: Wise's rate (assumed) or an HMRC published rate.
 2. Which of Barclaycard, Amex and PayPal give CSV statements and which give PDF only.
-3. The path of the invoice folder. The statements folder is G:My DriveSole TraderTAXStatements.
+3. The path of the invoice folder. The statements folder is `G:\My Drive\Sole Trader\TAX\Statements`.
 4. The name of the tool.
 5. Running the GOV.UK checker to confirm 2026-27 is not mandated.
 6. Whether a separate browser task should download the credit card statements.

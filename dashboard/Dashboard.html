@@ -128,6 +128,7 @@ kbd { font-family: var(--font-figure); font-size: 11px; border: 1px solid var(--
 .cov td:first-child, .cov th:first-child { text-align: left; }
 .cell { display: inline-block; width: 22px; height: 14px; border-radius: 3px; background: var(--accent); }
 .cell.missing { background: var(--bad); }
+.cell.part { background: var(--warn); }
 .cell.none { background: transparent; border: 1px dashed var(--line); }
 
 .sub { background: var(--paper); }
@@ -271,6 +272,7 @@ function sampleData() {
       if (a === "Amex (Will)" && i === 0) return "none";
       if (a === "Amex (Khara)" && m === "2025-08") return "missing";
       if (a === "PayPal" && m === "2026-01") return "missing";
+      if (a === "Wise" && m === "2025-11") return "part";
       return "ok";
     }) };
   });
@@ -368,7 +370,7 @@ function viewOverview() {
   ];
   var cov = y.coverage.length === 0 ? '<div style="padding:16px" class="muted">No statements imported for ' + S.year + " yet.</div>" :
     '<div class="scroll"><table class="cov"><thead><tr><th>Month</th>' + d.accounts.map(function (a) { return "<th>" + esc(a) + "</th>"; }).join("") + "</tr></thead><tbody>" +
-    y.coverage.map(function (r) { return "<tr><td>" + day(r.month) + "</td>" + r.cells.map(function (c) { return '<td><span class="cell ' + (c === "ok" ? "" : c) + '" title="' + (c === "ok" ? "Statement covers this month" : c === "missing" ? "No statement for this month" : "Account not open") + '"></span></td>'; }).join("") + "</tr>"; }).join("") +
+    y.coverage.map(function (r) { return "<tr><td>" + day(r.month) + "</td>" + r.cells.map(function (c) { return '<td><span class="cell ' + (c === "ok" ? "" : c) + '" title="' + (c === "ok" ? "Statement covers this month" : c === "missing" ? "No statement for this month" : c === "part" ? "A break between statements falls in this month" : "Month not started, or account not open") + '"></span></td>'; }).join("") + "</tr>"; }).join("") +
     "</tbody></table></div>";
   return banner() + "<h1>Where the " + S.year + " record stands</h1><p class=\"lede\">Each stage builds on the one before. The run stops at your reviews and carries on when you say the Sheet is ready.</p>" +
     '<div class="stack"><div class="needs">' + needs.map(function (x) {
@@ -378,7 +380,7 @@ function viewOverview() {
       return '<li><span class="dot ' + (st.state === "done" ? "done" : st.state === "now" ? "now" : "") + '"></span><div><div>' + esc(st.name) + '</div><div class="small muted">' + esc(st.note) + "</div></div>" +
         '<span class="pill ' + (st.state === "done" ? "good" : st.state === "now" ? "warn" : "") + '">' + (st.state === "done" ? "Done" : st.state === "now" ? "Waiting for you" : "Not started") + "</span></li>";
     }).join("") + "</ol></div>" +
-    '<div class="panel"><div class="panel-head"><h2>Statement coverage</h2><span class="small muted"><span class="cell"></span> covered &nbsp; <span class="cell missing"></span> missing &nbsp; <span class="cell none"></span> account not open</span></div>' + cov + "</div></div>";
+    '<div class="panel"><div class="panel-head"><h2>Statement coverage</h2><span class="small muted"><span class="cell"></span> covered &nbsp; <span class="cell part"></span> break between statements &nbsp; <span class="cell missing"></span> missing &nbsp; <span class="cell none"></span> not started</span></div>' + cov + "</div></div>";
 }
 
 function supplierList() {

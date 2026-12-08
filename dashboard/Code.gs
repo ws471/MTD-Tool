@@ -115,7 +115,7 @@ function yearData_(taxYear, index, tx, coverageTab, accounts) {
     var m = iso_(r["Month"]).slice(0, 7); // yyyy-mm
     return m >= start + "-04" && m <= (start + 1) + "-03";
   }).map(function (r) {
-    return { month: iso_(r["Month"]).slice(0, 7), cells: accounts.map(function (a) { var v = String(r[a]).toLowerCase(); return v === "covered" ? "ok" : v === "missing" ? "missing" : "none"; }) };
+    return { month: iso_(r["Month"]).slice(0, 7), cells: accounts.map(function (a) { var v = String(r[a]).toLowerCase(); return v === "covered" ? "ok" : v === "missing" || v === "part" ? v : "none"; }) };
   });
 
   var summary = SpreadsheetApp.getActive().getSheetByName("Summary").getDataRange().getValues();
