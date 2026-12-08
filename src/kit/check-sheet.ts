@@ -1,30 +1,8 @@
 import type { Cell, SheetsPort } from "./sheets-client";
-import { CATEGORIES, SUMMARY_LAYOUT, colOf, columnLetter, summaryCol, tab, type TabSpec } from "./sheet-spec";
+import { rowFromRecord, isBlankRow } from "./rows";
+import { CATEGORIES, SUMMARY_LAYOUT, colOf, columnLetter, summaryCol, tab } from "./sheet-spec";
 
-/**
- * Builds a row in a tab's column order from a header-keyed record. The row
- * stops before the formula columns, which must never be written to.
- * Unknown headers and formula headers throw.
- */
-export function rowFromRecord(spec: TabSpec, record: Record<string, Cell>): Cell[] {
-  const inputs = spec.columns.filter((c) => !c.formula);
-  for (const key of Object.keys(record)) {
-    colOf(spec, key);
-    if (!inputs.some((c) => c.header === key)) throw new Error(`Column ${key} on ${spec.title} is a formula and cannot be written`);
-  }
-  return inputs.map((c) => record[c.header] ?? "");
-}
-
-/**
- * True when a row holds nothing. An unticked checkbox reads back as FALSE on
- * every row of the tab, so checkbox columns do not count as content.
- */
-export function isBlankRow(spec: TabSpec, row: Cell[]): boolean {
-  return row.every((cell, i) => {
-    if (spec.columns[i]?.checkbox && (cell === false || cell === "FALSE")) return true;
-    return String(cell).trim() === "";
-  });
-}
+export { rowFromRecord, isBlankRow } from "./rows";
 
 export interface CheckResult {
   name: string;
@@ -41,7 +19,7 @@ const PROBES: { record: Record<string, Cell>; expect: [string, string, Cell, num
   { record: { Date: "2025-07-06", Role: "refund", Scope: "business", "Expense type": PHONE, "GBP amount": -20, Allowability: "allowable", Confirmed: true }, expect: ["2025-26", "Q2", 23, -20] },
   { record: { Date: "2026-01-05", Role: "payment", Scope: "business", "Expense type": PHONE, "GBP amount": 80, Allowability: "allowable", Confirmed: false }, expect: ["2025-26", "Q3", 23, 0] },
   { record: { Date: "2026-01-06", Role: "payment", Scope: "personal", "Expense type": PHONE, "GBP amount": 70, Allowability: "allowable", Confirmed: true }, expect: ["2025-26", "Q4", 23, 0] },
-  { record: { Date: "2026-04-06", Role: "income", Scope: "business", "GBP amount": 1000 }, expect: ["2026-27", "Q1", "", 0] },
+  { record: { Date: "2026-04-06", Role: "income", Scope: "business", "GBP amount": -1000 }, expect: ["2026-27", "Q1", "", 0] },
   { record: { Date: "2025-10-06", Role: "payment", Scope: "business", Supplier: "PROBE capital", "Expense type": "Other business expenses", "GBP amount": 300, Allowability: "capital item", Confirmed: true }, expect: ["2025-26", "Q3", 30, 0] },
 ];
 

@@ -187,7 +187,7 @@ describe("sheet spec", () => {
     expect(summaryCol(1, 0)).toBe("H");
     expect(grid[L.totalRow - 1]![2]).toBe(`=SUM(C3:C${L.totalRow - 1})`);
     expect(grid[L.incomeRow - 1]![7]).toBe(
-      '=SUMIFS(Transactions!$G$2:$G,Transactions!$M$2:$M,"income",Transactions!$O$2:$O,"business",Transactions!$Z$2:$Z,"2026-27",Transactions!$AA$2:$AA,"Q1")',
+      '=-SUMIFS(Transactions!$G$2:$G,Transactions!$M$2:$M,"income",Transactions!$O$2:$O,"business",Transactions!$Z$2:$Z,"2026-27",Transactions!$AA$2:$AA,"Q1")',
     );
     expect(grid[L.capitalTitleRow + 1]![0]).toContain('Transactions!T2:T="capital item"');
   });

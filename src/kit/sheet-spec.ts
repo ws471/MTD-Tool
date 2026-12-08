@@ -5,9 +5,9 @@
  * turns this spec into API requests, and the tests check the spec itself.
  *
  * Conventions written into the Sheet:
- *  - Amounts on Transactions are positive for money out (payments) and
- *    negative for refunds, so a refund nets against its charge in any sum.
- *    Income rows are positive and are told apart by their role.
+ *  - Amounts on Transactions are positive for money out and negative for
+ *    money in, whatever the role. A refund therefore nets against its charge
+ *    in any sum, and the Summary shows income by reversing the sign.
  *  - Formula columns live in the header cell as ={"Header";ARRAYFORMULA(...)}
  *    so every row computes without the kit writing a formula per row, and a
  *    row Will adds by hand computes too. Blank rows return a true blank.
@@ -48,7 +48,7 @@ export interface TabSpec {
 
 export const LISTS = {
   Marks: ["Business", "Personal", "Mixed", "Don't know", "Business, check allowable"],
-  Roles: ["payment", "funding only", "transfer", "refund", "income", "superseded"],
+  Roles: ["payment", "money in", "funding only", "transfer", "refund", "income", "superseded"],
   Scopes: ["business", "personal", "mixed", "unknown"],
   "Receipt status": ["not looked for", "found", "not found", "not needed"],
   Allowability: ["allowable", "not allowable", "part allowable", "capital item"],
@@ -140,7 +140,7 @@ export const TABS: TabSpec[] = [
       {
         header: "Amount",
         format: "money",
-        note: "In the statement's currency. Positive for money out, negative for a refund. Income is positive and has the role income.",
+        note: "In the statement's currency. Positive for money out, negative for money in.",
       },
       { header: "Currency", width: 75 },
       { header: "GBP amount", format: "money" },
@@ -149,7 +149,7 @@ export const TABS: TabSpec[] = [
       { header: "Account", width: 130 },
       { header: "Statement file", width: 200 },
       { header: "Statement line", format: "number", width: 80 },
-      { header: "Role", dropdown: "Roles" },
+      { header: "Role", dropdown: "Roles", note: "Money in starts as money in, until linking and invoice matching make it a transfer, a refund or income." },
       { header: "Linked row", width: 110, note: "ID of the row this one is linked to: the other side of a transfer, the PayPal line behind a card line, the charge a refund reverses, or the parent of a split." },
       { header: "Scope", dropdown: "Scopes", entry: true },
       { header: "Expense type", dropdown: "categories", entry: true, width: 260 },
@@ -517,7 +517,7 @@ export function summaryGrid(): string[][] {
     }
     QUARTERS.forEach((q) => {
       income.push(
-        `=SUMIFS(${T("GBP amount")},${T("Role")},"income",${T("Scope")},"business",${T("Tax year")},"${ty}",${T("Quarter")},"${q}")`,
+        `=-SUMIFS(${T("GBP amount")},${T("Role")},"income",${T("Scope")},"business",${T("Tax year")},"${ty}",${T("Quarter")},"${q}")`,
       );
     });
     income.push(`=SUM(${summaryCol(t, 0)}${L.incomeRow}:${summaryCol(t, 3)}${L.incomeRow})`);

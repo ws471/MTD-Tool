@@ -5,12 +5,14 @@
  *   npm run kit -- config [--sheet <url-or-id>] [--key <path>] [--statements <dir>] [--invoices <dir>]
  *   npm run kit -- init-sheet [--dry-run]
  *   npm run kit -- check-sheet
+ *   npm run kit -- import-statements --account starling [--dry-run]
  */
 import { existsSync } from "node:fs";
-import { configPath, loadConfig, requireSheetConfig, saveConfig, type KitConfig } from "./config";
+import { cacheDir, configPath, loadConfig, requireSheetConfig, saveConfig, type KitConfig } from "./config";
 import { GoogleSheetsPort, spreadsheetIdFrom } from "./sheets-client";
 import { runInit } from "./init-sheet";
 import { checkSheet } from "./check-sheet";
+import { formatImportReport, importStarling, readStatementFiles } from "./import-statements";
 
 function flag(args: string[], name: string): string | undefined {
   const i = args.indexOf(`--${name}`);
@@ -77,7 +79,25 @@ async function main(): Promise<number> {
     return failed === 0 ? 0 : 1;
   }
 
-  console.error("Usage: npm run kit -- <config | init-sheet [--dry-run] | check-sheet>");
+  if (command === "import-statements") {
+    const account = flag(args, "account");
+    if (account !== "starling") {
+      console.error("Only --account starling is built so far.");
+      return 2;
+    }
+    const dir = loadConfig().statementsDir;
+    if (!dir) {
+      console.error("The statements folder is not configured. Run: npm run kit -- config --statements <dir>");
+      return 1;
+    }
+    const dryRun = args.includes("--dry-run");
+    const report = await importStarling(openSheet(), readStatementFiles(dir), { dryRun, cacheDir: cacheDir() });
+    for (const line of formatImportReport(report, dryRun)) console.log(line);
+    const failed = report.rejected.length > 0 || (report.commit?.problems.length ?? 0) > 0;
+    return failed ? 1 : 0;
+  }
+
+  console.error("Usage: npm run kit -- <config | init-sheet [--dry-run] | check-sheet | import-statements --account starling [--dry-run]>");
   return 2;
 }
 

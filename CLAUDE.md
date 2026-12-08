@@ -26,7 +26,7 @@ Update this list in the same commit as the step it records. A session that has l
 1. [x] Sheets write proof. Service account route works.
 2. [x] Branch preparation. Old app removed, surviving tests pass.
 3. [x] Sheet structure. `init-sheet` and `check-sheet`.
-4. [ ] One account (stop). Parse Starling and write the rows. Will checks twenty rows.
+4. [ ] One account (stop). Parse Starling and write the rows. Will checks twenty rows. Importer built and tested on fixtures; not yet run on real statements (statements folder was empty on 8 December 2026).
 5. [ ] All statements and coverage (stop).
 6. [ ] Linking and invoice matching.
 7. [ ] Supplier list with suggestions (stop). Will does the first review.
@@ -43,11 +43,13 @@ Update this list in the same commit as the step it records. A session that has l
 
 - `config [--sheet <url>] [--key <path>] [--statements <dir>] [--invoices <dir>]` saves and shows paths.
 - `init-sheet [--dry-run]` builds tabs, headers, dropdowns and formulas. Safe to run again: it never clears a tab that holds rows and stops if a tab has different headers.
+- `import-statements --account starling [--dry-run]` parses every Starling CSV in the statements folder, rejects any that does not reconcile, and commits the rest. Safe to run again: rows already on the Sheet are skipped.
 - `check-sheet` proves the Sheet's formulas with probe rows. Runs only while Transactions is empty.
 
 ## Sheet conventions
 
-- Amounts on Transactions are positive for money out and negative for refunds. Income is positive with the role income.
+- Amounts on Transactions are positive for money out and negative for money in, whatever the role. The Summary reverses the sign for income.
+- Money in is imported with the role money in. Linking and invoice matching turn it into a transfer, a refund or income.
 - Formula columns (tinted blue) are array formulas in the header cell. Never write below them.
 - Yellow headers mark the columns Will fills in during review.
 - Checkbox columns read back as FALSE on every empty row. Commit commands must write to explicit row ranges worked out from column A, never with values.append, which would land below the last checkbox.
@@ -57,7 +59,7 @@ Update this list in the same commit as the step it records. A session that has l
 
 1. Exchange rate for dollar income and the Wise fee: Wise's rate (assumed) or an HMRC published rate.
 2. Which of Barclaycard, Amex and PayPal give CSV statements and which give PDF only.
-3. The paths of the statements folder and the invoice folder.
+3. The path of the invoice folder. The statements folder is G:My DriveSole TraderTAXStatements.
 4. The name of the tool.
 5. Running the GOV.UK checker to confirm 2026-27 is not mandated.
 6. Whether a separate browser task should download the credit card statements.
