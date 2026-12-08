@@ -3,7 +3,7 @@ import { readFileSync } from "node:fs";
 import path from "node:path";
 import { previewCsvImport, runCsvImport } from "./import";
 import { headerFingerprint, parseCsv } from "./parse";
-import { FixtureAiClassifier } from "@/lib/ai/fakes";
+import { FixtureAiClassifier } from "./fixture-classifier";
 import type { VendorRuleRow } from "@/lib/workbook/types";
 
 const FIXTURES_ROOT = path.resolve(__dirname, "../../../fixtures");

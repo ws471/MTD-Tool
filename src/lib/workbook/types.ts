@@ -5,7 +5,8 @@
  * treats the header row as schema").
  */
 
-export type TransactionStatus = "unprocessed" | "business" | "personal" | "not_sure";
+// "superseded" marks the parent row of a per-item split: retained for audit, excluded from totals.
+export type TransactionStatus = "unprocessed" | "business" | "personal" | "not_sure" | "superseded";
 export type TransactionSource = "email" | "statement" | "manual";
 export type Classifier = "rules" | "ai" | "manual" | "";
 
