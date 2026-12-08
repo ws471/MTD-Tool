@@ -25,7 +25,7 @@ Update this list in the same commit as the step it records. A session that has l
 
 1. [x] Sheets write proof. Service account route works.
 2. [x] Branch preparation. Old app removed, surviving tests pass.
-3. [ ] Sheet structure. `init-sheet` and `check-sheet`.
+3. [x] Sheet structure. `init-sheet` and `check-sheet`.
 4. [ ] One account (stop). Parse Starling and write the rows. Will checks twenty rows.
 5. [ ] All statements and coverage (stop).
 6. [ ] Linking and invoice matching.
